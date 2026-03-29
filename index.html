@@ -1,0 +1,3058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BLACKHAT - Hacker Simulator</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='14' font-size='14'>💀</text></svg>">
+</head>
+<body>
+
+<div id="scanline-overlay"></div>
+
+<!-- Login Screen -->
+<div id="login-screen" style="position:fixed;inset:0;z-index:1000;background:#0a0a0a;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Fira Code','Source Code Pro',monospace;color:#00ff41">
+  <div style="font-size:28px;text-shadow:0 0 10px #00ff41;margin-bottom:8px">BLACKHAT</div>
+  <div style="font-size:12px;color:#00ff4188;margin-bottom:30px">Hacker Simulator</div>
+  <div style="font-size:11px;color:#555;margin-bottom:20px">[ JH GAMES ]</div>
+  <input id="login-user" type="text" placeholder="username" maxlength="20" style="font-family:inherit;font-size:14px;padding:10px 16px;background:#111;color:#00ff41;border:1px solid #00ff4144;outline:none;width:220px;margin-bottom:10px;text-align:center">
+  <input id="login-pin" type="password" placeholder="pin (4-8 digits)" inputmode="numeric" maxlength="8" style="font-family:inherit;font-size:14px;padding:10px 16px;background:#111;color:#00ff41;border:1px solid #00ff4144;outline:none;width:220px;margin-bottom:14px;text-align:center">
+  <div style="display:flex;gap:10px;margin-bottom:10px">
+    <button id="btn-login" style="font-family:inherit;font-size:12px;padding:8px 20px;background:#0a0a0a;color:#00ff41;border:1px solid #00ff41;cursor:pointer">LOG IN</button>
+    <button id="btn-signup" style="font-family:inherit;font-size:12px;padding:8px 20px;background:#0a0a0a;color:#00ff41;border:1px solid #00ff41;cursor:pointer">SIGN UP</button>
+  </div>
+  <button id="btn-guest" style="font-family:inherit;font-size:11px;padding:6px 16px;background:none;color:#555;border:1px dashed #333;cursor:pointer;margin-bottom:10px">PLAY AS GUEST</button>
+  <div id="login-msg" style="font-size:11px;color:#ff3333;min-height:18px;margin-top:6px"></div>
+  <div style="font-size:9px;color:#333;margin-top:16px">Your JH Games account works across all games</div>
+  <div style="font-size:9px;color:#ffd700;margin-top:20px">Created by JH Games</div>
+</div>
+
+<!-- Boot Screen -->
+<div id="boot-screen" style="display:none">
+  <div id="boot-text"></div>
+</div>
+
+<!-- Game Container -->
+<div id="game-container">
+  <!-- Top Status Bar -->
+  <div id="top-bar">
+    <div class="bar-item"><span class="label">WLC:</span> <span class="value wlc" id="bar-wlc">0.00</span></div>
+    <div class="bar-item"><span class="label">REP:</span> <span class="value rep" id="bar-rep">0</span></div>
+    <div class="bar-item"><span class="label">GROUP:</span> <span class="value group" id="bar-group">None</span></div>
+    <div class="bar-item"><span class="label">RIG:</span> <span class="value" id="bar-rig">Basic</span></div>
+    <span class="spacer"></span>
+    <div class="bar-item" id="bar-connection" style="display:none"><span class="label">CONN:</span> <span class="value alert" id="bar-conn-target">-</span></div>
+    <div class="bar-item"><span class="label" id="bar-time"></span></div>
+  </div>
+
+  <!-- Trace Bar -->
+  <div id="trace-bar-container">
+    <span id="trace-label">TRACE:</span>
+    <div id="trace-bar-bg"><div id="trace-bar-fill"></div></div>
+    <span id="trace-percent">0%</span>
+    <span id="connected-to"></span>
+  </div>
+
+  <!-- Main Area -->
+  <div id="main-area">
+    <!-- Terminal -->
+    <div id="terminal">
+      <div id="output"></div>
+      <div id="tab-complete"></div>
+      <div id="input-line">
+        <span id="prompt">root@blackhat:~$</span>
+        <input type="text" id="command-input" autocomplete="off" spellcheck="false" autofocus placeholder="Type a command...">
+      </div>
+    </div>
+
+    <!-- Side Panels -->
+    <div class="side-panel" id="panel-shop">
+      <div class="panel-header"><span>HARDWARE SHOP</span><span class="panel-close" onclick="closePanel('shop')">X</span></div>
+      <div class="panel-body" id="shop-body"></div>
+    </div>
+    <div class="side-panel" id="panel-missions">
+      <div class="panel-header"><span>MISSIONS</span><span class="panel-close" onclick="closePanel('missions')">X</span></div>
+      <div class="panel-body" id="missions-body"></div>
+    </div>
+    <div class="side-panel" id="panel-email">
+      <div class="panel-header"><span>INBOX</span><span class="panel-close" onclick="closePanel('email')">X</span></div>
+      <div class="panel-body" id="email-body"></div>
+    </div>
+    <div class="side-panel" id="panel-net">
+      <div class="panel-header"><span>NETWORK MAP</span><span class="panel-close" onclick="closePanel('net')">X</span></div>
+      <div class="panel-body" id="net-body"></div>
+    </div>
+    <div class="side-panel" id="panel-groups">
+      <div class="panel-header"><span>HACKER GROUPS</span><span class="panel-close" onclick="closePanel('groups')">X</span></div>
+      <div class="panel-body" id="groups-body"></div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div id="footer">Created by JH Games</div>
+</div>
+
+<!-- Puzzle Overlay -->
+<div id="puzzle-overlay">
+  <div id="puzzle-box">
+    <div id="puzzle-title"></div>
+    <div id="puzzle-instruction"></div>
+    <div id="puzzle-content"></div>
+    <input type="text" id="puzzle-input" autocomplete="off" spellcheck="false">
+    <div id="puzzle-timer"></div>
+    <div id="puzzle-result"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// BLACKHAT - Hacker Simulator
+// Created by JH Games
+// ============================================================
+
+// ===== GAME STATE =====
+const STATE = {
+  wlc: 0,
+  rep: 0,
+  group: null,
+  connected: null,
+  trace: 0,
+  traceMax: 60,
+  traceInterval: null,
+  crackedPorts: {},
+  hackedSystems: [],
+  discoveredSystems: ['192.168.1.10','192.168.1.25','10.0.0.5','172.16.0.1'],
+  downloads: [],
+  uploads: {},
+  completedMissions: [],
+  activeMission: null,
+  ownedUpgrades: [],
+  emails: [],
+  emailRead: [],
+  transactions: [],
+  commandHistory: [],
+  historyIndex: -1,
+  godMode: false,
+  rigLevel: 0,
+  vpnActive: false,
+  proxyChain: 0,
+  tutorialActive: false,
+  tutorialStep: 0,
+  adminMode: false,
+  // IRC
+  ircChannel: null,
+  ircMode: false,
+  // Hack Log
+  hackLog: [],
+  // Theme
+  theme: 'classic',
+  // Rivals
+  rivalData: {
+    rivals: [
+      {name:'Zer0Cool', skill:3, prefCategory:'corporate', rep:0, lastTaunt:0},
+      {name:'AcidBurn', skill:5, prefCategory:'government', rep:0, lastTaunt:0},
+      {name:'CrashOverride', skill:4, prefCategory:'business', rep:0, lastTaunt:0},
+      {name:'Ph4ntom', skill:7, prefCategory:'infrastructure', rep:0, lastTaunt:0},
+    ],
+    lastUpdate: 0,
+  },
+};
+
+// ===== SYSTEMS DATABASE (30 systems) =====
+const SYSTEMS = [
+  {ip:'192.168.1.10', name:'Home PC', security:1, os:'Windows 10', ports:[80,445], vulns:['brute_force'], files:[{name:'photos.zip',size:'2.4MB'},{name:'passwords.txt',size:'1KB',content:'admin:password123\nroot:toor\njohn:ilovecats',reveals:['192.168.2.10']}], reward:0.5, category:'personal'},
+  {ip:'192.168.1.25', name:'Smart Fridge', security:1, os:'IoT Linux', ports:[80,8080], vulns:['default_creds'], files:[{name:'temp_logs.dat',size:'340KB',content:'Temperature log: 2.1C, 2.3C, 5.8C WARNING'}], reward:0.2, category:'personal'},
+  {ip:'10.0.0.5', name:'Phone Backup', security:2, os:'Android 13', ports:[22,5555], vulns:['adb_exploit'], files:[{name:'contacts.db',size:'800KB',reveals:['172.16.0.1']},{name:'messages.db',size:'3.1MB',content:'[Encrypted messaging database - 14,203 messages]'}], reward:1, category:'personal'},
+  {ip:'192.168.2.10', name:'WiFi Router', security:2, os:'OpenWRT', ports:[22,80,53], vulns:['default_creds'], files:[{name:'dhcp_leases.dat',size:'12KB',reveals:['192.168.3.1']},{name:'dns_cache.log',size:'45KB',reveals:['172.16.0.50']}], reward:0.8, category:'personal'},
+  {ip:'192.168.3.1', name:'Baby Monitor', security:1, os:'Embedded', ports:[80,554], vulns:['default_creds'], files:[{name:'recordings.dat',size:'500MB'}], reward:0.3, category:'personal'},
+
+  {ip:'172.16.0.1', name:'StartupCo Server', security:3, os:'Ubuntu 22.04', ports:[22,80,3306], vulns:['sql_injection'], files:[{name:'users.db',size:'15MB',reveals:['172.16.1.100']},{name:'financials.xlsx',size:'2MB'},{name:'emails.pst',size:'800MB',reveals:['172.16.2.1','172.16.3.1']}], reward:5, category:'business'},
+  {ip:'172.16.0.50', name:'Law Firm Database', security:4, os:'Windows Server 2019', ports:[80,443,1433], vulns:['buffer_overflow'], files:[{name:'cases.db',size:'2GB',reveals:['10.0.100.1']},{name:'client_data.enc',size:'500MB'}], reward:8, category:'business'},
+  {ip:'172.16.1.100', name:'Hospital Records', security:4, os:'Linux', ports:[22,80,443], vulns:['api_exploit'], files:[{name:'patients.db',size:'5GB'},{name:'prescriptions.csv',size:'200MB',reveals:['10.10.4.1']}], reward:10, category:'business'},
+  {ip:'172.16.2.1', name:'Retail Chain POS', security:3, os:'Windows Embedded', ports:[80,3389], vulns:['rdp_exploit'], files:[{name:'credit_cards.enc',size:'1.2GB'},{name:'inventory.db',size:'300MB'}], reward:12, category:'business'},
+  {ip:'172.16.3.1', name:'Accounting Firm', security:3, os:'Windows Server', ports:[22,80,445], vulns:['brute_force'], files:[{name:'client_taxes.db',size:'4GB'},{name:'payroll.xlsx',size:'50MB'}], reward:7, category:'business'},
+
+  {ip:'10.10.0.1', name:'MegaBank Core', security:6, os:'IBM AIX', ports:[22,443,8443], vulns:['zero_day'], files:[{name:'accounts.db',size:'50GB'},{name:'transfers.log',size:'10GB',reveals:['10.10.3.1']},{name:'vault_codes.enc',size:'1KB'}], reward:30, category:'corporate'},
+  {ip:'10.10.1.1', name:'TechGiant Cloud', security:7, os:'Custom Linux', ports:[22,80,443,8080], vulns:['container_escape'], files:[{name:'source_code.tar',size:'20GB'},{name:'user_data.db',size:'100GB'},{name:'ai_model.bin',size:'50GB'}], reward:40, category:'corporate'},
+  {ip:'10.10.2.1', name:'Social Media HQ', security:6, os:'FreeBSD 14', ports:[80,443,5432], vulns:['api_exploit','sql_injection'], files:[{name:'user_profiles.db',size:'500GB',reveals:['onion.dark.2']},{name:'dm_archive.enc',size:'200GB'},{name:'algorithm.py',size:'15KB',content:'# Engagement algorithm\ndef maximize_addiction(user):\n    return feed.sort(key=lambda x: x.outrage_score)'}], reward:35, category:'corporate'},
+  {ip:'10.10.3.1', name:'Crypto Exchange', security:8, os:'Hardened Linux', ports:[443,8443], vulns:['smart_contract'], files:[{name:'wallets.db',size:'2GB'},{name:'private_keys.enc',size:'500KB'},{name:'trade_history.csv',size:'10GB'}], reward:50, category:'corporate'},
+  {ip:'10.10.4.1', name:'Pharma Corp', security:5, os:'RHEL 9', ports:[22,80,443,3306], vulns:['sql_injection'], files:[{name:'drug_trials.db',size:'8GB'},{name:'formula.enc',size:'1MB'}], reward:25, category:'corporate'},
+
+  {ip:'10.0.100.1', name:'Police Database', security:7, os:'Oracle Linux', ports:[22,443,1521], vulns:['privilege_escalation'], files:[{name:'criminal_records.db',size:'20GB'},{name:'surveillance.log',size:'5GB',reveals:['10.0.200.1']},{name:'warrants.enc',size:'500MB'}], reward:60, category:'government'},
+  {ip:'10.0.100.50', name:'Tax Authority', security:7, os:'RHEL 8', ports:[22,80,443], vulns:['buffer_overflow'], files:[{name:'tax_records.db',size:'100GB'},{name:'audit_trails.log',size:'50GB'}], reward:55, category:'government'},
+  {ip:'10.0.200.1', name:'Military Server', security:9, os:'Classified', ports:[22,443], vulns:['zero_day'], files:[{name:'operations.enc',size:'2GB'},{name:'personnel.db',size:'5GB',reveals:['10.0.200.100']},{name:'sat_coords.dat',size:'100MB',reveals:['192.0.1.1']}], reward:100, category:'government'},
+  {ip:'10.0.200.100', name:'Intelligence Agency', security:9, os:'Custom Hardened', ports:[443], vulns:['social_engineering'], files:[{name:'classified.enc',size:'10GB',reveals:['ghost.net.0']},{name:'agents.db',size:'1GB'},{name:'intercepts.log',size:'50GB'}], reward:120, category:'government'},
+  {ip:'10.0.250.1', name:'Space Agency', security:8, os:'RTOS', ports:[22,80,443,502], vulns:['scada_exploit'], files:[{name:'mission_data.db',size:'30GB'},{name:'telemetry.bin',size:'5GB'},{name:'launch_codes.enc',size:'2KB'}], reward:80, category:'government'},
+
+  {ip:'192.0.0.1', name:'Power Grid Control', security:8, os:'SCADA/ICS', ports:[502,80], vulns:['scada_exploit'], files:[{name:'grid_map.dat',size:'500MB',reveals:['192.0.0.50']},{name:'control_codes.bin',size:'2MB'}], reward:90, category:'infrastructure'},
+  {ip:'192.0.0.50', name:'Traffic System', security:6, os:'Embedded Linux', ports:[80,502,22], vulns:['default_creds','buffer_overflow'], files:[{name:'traffic_data.log',size:'1GB'},{name:'camera_feeds.enc',size:'10GB'}], reward:40, category:'infrastructure'},
+  {ip:'192.0.1.1', name:'Satellite Uplink', security:9, os:'VxWorks 7', ports:[22,443,4000], vulns:['firmware_exploit'], files:[{name:'orbit_data.bin',size:'200MB'},{name:'comm_keys.enc',size:'4KB'},{name:'imagery.dat',size:'50GB'}], reward:150, category:'infrastructure'},
+  {ip:'192.0.2.1', name:'Nuclear Facility', security:10, os:'Air-Gapped RTOS', ports:[22], vulns:['zero_day'], files:[{name:'reactor_controls.bin',size:'10MB'},{name:'safety_protocols.enc',size:'5MB'},{name:'blueprints.dat',size:'200MB'}], reward:200, category:'infrastructure'},
+
+  {ip:'onion.dark.1', name:'Dark Market', security:7, os:'Tor Hidden Service', ports:[80,443], vulns:['sql_injection'], files:[{name:'vendor_list.db',size:'2GB',reveals:['quantum.ai.0']},{name:'transactions.enc',size:'5GB'}], reward:70, category:'secret'},
+  {ip:'onion.dark.2', name:'Leak Platform', security:6, os:'Tor Hidden Service', ports:[80], vulns:['xss_exploit'], files:[{name:'leaked_docs.tar',size:'100GB'},{name:'whistleblower.enc',size:'50MB'}], reward:50, category:'secret'},
+  {ip:'quantum.ai.0', name:'AI Research Lab', security:9, os:'QuantumOS', ports:[443,8443,9090], vulns:['ai_exploit'], files:[{name:'neural_net.bin',size:'500GB'},{name:'training_data.db',size:'2TB'},{name:'consciousness.enc',size:'???'}], reward:180, category:'secret'},
+  {ip:'ghost.net.0', name:'Shadow Network', security:8, os:'GhostOS', ports:[22,443,6667], vulns:['privilege_escalation'], files:[{name:'member_list.enc',size:'50MB',reveals:['0.0.0.0']},{name:'operations.log',size:'1GB'}], reward:100, category:'secret'},
+  {ip:'0.0.0.0', name:'The Mainframe', security:10, os:'Unknown', ports:[1], vulns:['???'], files:[{name:'truth.enc',size:'???',content:'[DECRYPTING...]\n\nThe truth is: there is no system that cannot be broken.\nEvery wall has a door. Every lock has a key.\nYou have proven yourself, hacker.\n\nWelcome to the other side.\n\n-- The Architects'}], reward:1000, category:'secret'},
+];
+
+// ===== MISSIONS (20) =====
+const MISSIONS = [
+  {id:1, title:'Tutorial: Your First Hack', target:'192.168.1.10', objective:'download passwords.txt', reward:1, repReward:10, difficulty:1, story:'Every hacker starts somewhere. Hack this home PC to prove yourself.', unlockRep:0},
+  {id:2, title:'WiFi Warrior', target:'192.168.1.25', objective:'download temp_logs.dat', reward:0.5, repReward:15, difficulty:1, story:'Smart devices are everywhere. Time to exploit the Internet of Things.', unlockRep:0},
+  {id:3, title:'Phone Phreaker', target:'10.0.0.5', objective:'download messages.db', reward:2, repReward:20, difficulty:2, story:'Someone left their phone backup wide open. What secrets does it hold?', unlockRep:10},
+  {id:4, title:'Corporate Espionage', target:'172.16.0.1', objective:'download financials.xlsx', reward:5, repReward:30, difficulty:3, story:'StartupCo is about to IPO. Their financials could be worth a fortune.', unlockRep:25},
+  {id:5, title:'Legal Trouble', target:'172.16.0.50', objective:'download cases.db', reward:10, repReward:40, difficulty:4, story:'A law firm with powerful clients. Their case files are priceless leverage.', unlockRep:50},
+  {id:6, title:'Patient Zero', target:'172.16.1.100', objective:'download patients.db', reward:12, repReward:50, difficulty:4, story:'Medical records on the black market. Morally questionable, highly profitable.', unlockRep:80},
+  {id:7, title:'Swipe Right', target:'172.16.2.1', objective:'download credit_cards.enc', reward:15, repReward:50, difficulty:3, story:'Retail chain POS systems. Millions of credit card numbers, one hack.', unlockRep:100},
+  {id:8, title:'Follow The Money', target:'172.16.3.1', objective:'download client_taxes.db', reward:10, repReward:40, difficulty:3, story:'An accounting firm hiding offshore accounts. Tax evasion on a grand scale.', unlockRep:80},
+  {id:9, title:'Big Pharma', target:'10.10.4.1', objective:'download formula.enc', reward:30, repReward:60, difficulty:5, story:'A pharmaceutical corporation hiding a cure. Leak it to the world.', unlockRep:150},
+  {id:10, title:'Vault Breaker', target:'10.10.0.1', objective:'download vault_codes.enc', reward:50, repReward:80, difficulty:6, story:'MegaBank. The biggest score of your career. Crack the vault.', unlockRep:200},
+  {id:11, title:'Cloud Nine', target:'10.10.1.1', objective:'download source_code.tar', reward:60, repReward:90, difficulty:7, story:'TechGiant\'s entire source code. The holy grail for any hacker.', unlockRep:300},
+  {id:12, title:'Social Engineering', target:'10.10.2.1', objective:'download algorithm.py', reward:40, repReward:70, difficulty:6, story:'Their algorithm controls what billions see. Time to expose it.', unlockRep:250},
+  {id:13, title:'Crypto Heist', target:'10.10.3.1', objective:'download private_keys.enc', reward:80, repReward:100, difficulty:8, story:'The biggest crypto exchange. One hack, infinite wealth.', unlockRep:400},
+  {id:14, title:'Badge & Gun', target:'10.0.100.1', objective:'download criminal_records.db', reward:70, repReward:100, difficulty:7, story:'The police database. Find out what they know about you.', unlockRep:350},
+  {id:15, title:'Tax Evasion', target:'10.0.100.50', objective:'download tax_records.db', reward:60, repReward:80, difficulty:7, story:'The tax authority. Delete some records, create some chaos.', unlockRep:350},
+  {id:16, title:'Dark Web Shopping', target:'onion.dark.1', objective:'download vendor_list.db', reward:80, repReward:100, difficulty:7, story:'The dark market. Map every vendor, control the underground.', unlockRep:400},
+  {id:17, title:'Whistleblower', target:'onion.dark.2', objective:'download leaked_docs.tar', reward:60, repReward:90, difficulty:6, story:'A leak platform with docs that could topple governments.', unlockRep:350},
+  {id:18, title:'Black Ops', target:'10.0.200.1', objective:'download operations.enc', reward:150, repReward:150, difficulty:9, story:'Military operations server. Top secret. Maximum security.', unlockRep:600},
+  {id:19, title:'Artificial Consciousness', target:'quantum.ai.0', objective:'download consciousness.enc', reward:200, repReward:200, difficulty:9, story:'An AI lab on the verge of creating consciousness. What did they build?', unlockRep:800},
+  {id:20, title:'The Final Hack', target:'0.0.0.0', objective:'download truth.enc', reward:1000, repReward:500, difficulty:10, story:'The Mainframe. No one has ever gotten in. You will be the first. This is what it has all been leading to.', unlockRep:1000},
+];
+
+// ===== SHOP ITEMS (15) =====
+const SHOP_ITEMS = [
+  {id:'cpu1', name:'CPU: Intel i5', desc:'Basic processing power', price:2, effect:'Crack puzzles: +2s time', effectKey:'crackTime', effectVal:2},
+  {id:'cpu2', name:'CPU: AMD Ryzen 7', desc:'Mid-tier processor', price:10, effect:'Crack puzzles: +4s time', effectKey:'crackTime', effectVal:4},
+  {id:'cpu3', name:'CPU: Quantum Core', desc:'Bleeding edge quantum chip', price:100, effect:'Crack puzzles: +8s time', effectKey:'crackTime', effectVal:8},
+  {id:'ram1', name:'RAM: 16GB DDR4', desc:'More memory, more power', price:3, effect:'Download speed +25%', effectKey:'dlSpeed', effectVal:0.25},
+  {id:'ram2', name:'RAM: 64GB DDR5', desc:'Serious memory upgrade', price:15, effect:'Download speed +50%', effectKey:'dlSpeed', effectVal:0.50},
+  {id:'ram3', name:'RAM: 256GB ECC', desc:'Server-grade memory', price:80, effect:'Download speed +75%', effectKey:'dlSpeed', effectVal:0.75},
+  {id:'vpn', name:'VPN Service', desc:'Hide your real IP', price:5, effect:'Trace speed -20%', effectKey:'vpn', effectVal:true},
+  {id:'proxy1', name:'Proxy Chain x3', desc:'Route through 3 proxies', price:8, effect:'Trace speed -15%', effectKey:'proxy', effectVal:1},
+  {id:'proxy2', name:'Proxy Chain x7', desc:'Route through 7 proxies', price:25, effect:'Trace speed -30%', effectKey:'proxy', effectVal:2},
+  {id:'fw1', name:'Firewall Basic', desc:'Reduce trace penalty on catch', price:5, effect:'Catch penalty -25%', effectKey:'fwProtect', effectVal:0.25},
+  {id:'fw2', name:'Firewall Pro', desc:'Advanced firewall suite', price:30, effect:'Catch penalty -50%', effectKey:'fwProtect', effectVal:0.50},
+  {id:'tool1', name:'Exploit Kit v1', desc:'Basic vulnerability scanner', price:4, effect:'Scan reveals vulnerabilities', effectKey:'scanVulns', effectVal:true},
+  {id:'tool2', name:'Exploit Kit v2', desc:'Advanced exploit framework', price:20, effect:'Auto-crack ports < security 3', effectKey:'autoCrack', effectVal:3},
+  {id:'tool3', name:'Zero-Day Bundle', desc:'Collection of 0-day exploits', price:150, effect:'Can exploit any vulnerability', effectKey:'zeroDay', effectVal:true},
+  {id:'rig', name:'Custom Hacking Rig', desc:'The ultimate setup', price:500, effect:'All bonuses +25%', effectKey:'rigBonus', effectVal:0.25},
+];
+
+// ===== HACKER GROUPS =====
+const GROUPS = [
+  {id:'script_kiddies', name:'Script Kiddies', req:{rep:0,wlc:0}, perk:'Access to basic tools and tutorials', perks:[], color:'var(--white)', chat:[
+    {user:'n00bmaster',msg:'lol just hacked my first PC'},
+    {user:'hax0r99',msg:'anyone got a good SQL injection tutorial?'},
+    {user:'defcon_kid',msg:'welcome to the crew, newbie'},
+  ]},
+  {id:'the_collective', name:'The Collective', req:{rep:100,wlc:0}, perk:'+25% reputation on government hacks', perks:['govRepBonus'], color:'var(--cyan)', chat:[
+    {user:'anon_leader',msg:'new target acquired: police database'},
+    {user:'v_for_vendetta',msg:'we are legion. we do not forgive.'},
+    {user:'whistle',msg:'leaked another corporate scandal today'},
+  ]},
+  {id:'ghost_protocol', name:'Ghost Protocol', req:{rep:300,wlc:0}, perk:'+50% trace time on all systems', perks:['traceBonus'], color:'var(--blue)', chat:[
+    {user:'phantom',msg:'in and out. no trace. that\'s how we operate.'},
+    {user:'shadow_admin',msg:'new proxy chain tool available'},
+    {user:'zero_trace',msg:'just ghosted a military server. clean.'},
+  ]},
+  {id:'black_market', name:'Black Market', req:{rep:500,wlc:50}, perk:'+50% WLC rewards from all hacks', perks:['wlcBonus'], color:'var(--yellow)', chat:[
+    {user:'merchant',msg:'fresh credit cards, 50 WLC per batch'},
+    {user:'silk_lord',msg:'new zero-days in stock'},
+    {user:'crypto_king',msg:'laundering service available, 10% cut'},
+  ]},
+  {id:'zero_day_elite', name:'Zero Day Elite', req:{rep:1000,wlc:0}, perk:'Access to secret systems + best tools', perks:['secretAccess','eliteTools'], color:'var(--red)', chat:[
+    {user:'root',msg:'welcome to the top. you earned it.'},
+    {user:'architect',msg:'the mainframe... it exists.'},
+    {user:'genesis',msg:'0.0.0.0. the final challenge awaits.'},
+  ]},
+];
+
+// ===== EMAILS =====
+const ALL_EMAILS = [
+  {id:1, from:'SYSTEM', subject:'Welcome to BLACKHAT OS', body:'Welcome, hacker.\n\nYou have been selected for your potential. Your journey begins now.\n\nStart with the tutorial mission. Type "missions" to see available jobs.\n\nRemember: every hack earns you WLC and reputation. Spend wisely, hack boldly.\n\n-- BLACKHAT OS', triggerRep:0},
+  {id:2, from:'unknown@darknet.onion', subject:'Your First Job', body:'Hey kid,\n\nHeard you\'re new around here. I\'ve got a simple job for you.\n\nThere\'s a home PC at 192.168.1.10 with some passwords we need. Hack it, download passwords.txt, and we\'ll wire you some WLC.\n\nType "missions" to accept the job.\n\n-- Anonymous', triggerRep:0},
+  {id:3, from:'script_kiddies@chat.net', subject:'Group Invite', body:'Yo!\n\nWe saw your work. Not bad for a beginner. Want to join the Script Kiddies?\n\nWe\'re a crew of hackers who share tools and knowledge. Type "groups" to check us out.\n\n-- The Script Kiddies', triggerRep:10},
+  {id:4, from:'shop@blackhat.os', subject:'Hardware Upgrades Available', body:'Your basic rig is holding you back.\n\nVisit the shop to upgrade your hardware. Better CPU = faster cracks. More RAM = faster downloads. VPN = harder to trace.\n\nType "shop" to browse upgrades.\n\n-- BLACKHAT Shop', triggerRep:15},
+  {id:5, from:'collective@resistance.net', subject:'We\'ve Been Watching You', body:'Hacker,\n\nYour reputation precedes you. The Collective has been monitoring your activities.\n\nWe fight for transparency. Governments, corporations — they all have secrets. We expose them.\n\nYou have the skills. Join us. Type "groups" to apply.\n\n-- The Collective', triggerRep:100},
+  {id:6, from:'ghost@protocol.sec', subject:'[ENCRYPTED] Invitation', body:'You don\'t know us. That\'s the point.\n\nGhost Protocol operates in the shadows. No traces. No evidence. We were never here.\n\nIf you can keep up, we want you in. 300 reputation required.\n\n-- Ghost Protocol', triggerRep:300},
+  {id:7, from:'vendor@darkmarket.onion', subject:'Business Proposition', body:'I\'ll cut to the chase.\n\nYou\'re making a name for yourself. The Black Market could use someone with your talents. We deal in data, exploits, and cryptocurrency.\n\nJoin us and every hack pays 50% more. But it\'ll cost you — 500 rep and 50 WLC buy-in.\n\n-- The Market', triggerRep:500},
+  {id:8, from:'ALERT@blackhat.os', subject:'WARNING: Increased Security', body:'SECURITY ALERT\n\nGovernment agencies have increased their cybersecurity measures. Expect longer trace times and harder cracks on government systems.\n\nUpgrade your hardware and use VPN/proxy chains.\n\nStay safe out there.\n\n-- BLACKHAT OS', triggerRep:200},
+  {id:9, from:'0@elite.zero', subject:'[TOP SECRET]', body:'You\'ve reached the top.\n\nZero Day Elite doesn\'t recruit. We select. And we\'ve selected you.\n\n1000 reputation. That\'s what it takes.\n\nOnce you\'re in, you\'ll gain access to systems others can only dream of. The Mainframe. The AI Lab. The Satellite.\n\nAre you ready?\n\n-- Zero Day Elite', triggerRep:1000},
+  {id:10, from:'architect@0.0.0.0', subject:'The Truth', body:'You\'ve come far, hacker.\n\nThere is one system left. 0.0.0.0 — The Mainframe.\n\nNo one has ever breached it. Its security is absolute. But every system has a weakness.\n\nFind it. Download truth.enc. Discover what\'s really going on.\n\nThis is your final mission.\n\n-- The Architect', triggerRep:1000},
+];
+
+// ===== HELPER FUNCTIONS =====
+const $ = id => document.getElementById(id);
+const output = $('output');
+const cmdInput = $('command-input');
+const promptEl = $('prompt');
+
+// Get computed bonuses
+function getBonuses() {
+  const b = {crackTime:0, dlSpeed:0, traceReduction:0, catchProtect:0, scanVulns:false, autoCrack:0, zeroDay:false, rigBonus:0};
+  STATE.ownedUpgrades.forEach(uid => {
+    const item = SHOP_ITEMS.find(i => i.id === uid);
+    if (!item) return;
+    switch(item.effectKey) {
+      case 'crackTime': b.crackTime += item.effectVal; break;
+      case 'dlSpeed': b.dlSpeed += item.effectVal; break;
+      case 'vpn': b.traceReduction += 0.20; STATE.vpnActive = true; break;
+      case 'proxy': b.traceReduction += (item.effectVal === 1 ? 0.15 : 0.30); STATE.proxyChain = item.effectVal; break;
+      case 'fwProtect': b.catchProtect = Math.max(b.catchProtect, item.effectVal); break;
+      case 'scanVulns': b.scanVulns = true; break;
+      case 'autoCrack': b.autoCrack = Math.max(b.autoCrack, item.effectVal); break;
+      case 'zeroDay': b.zeroDay = true; break;
+      case 'rigBonus': b.rigBonus = item.effectVal; break;
+    }
+  });
+  // Apply rig bonus
+  if (b.rigBonus > 0) {
+    b.crackTime *= (1 + b.rigBonus);
+    b.dlSpeed *= (1 + b.rigBonus);
+    b.traceReduction *= (1 + b.rigBonus);
+  }
+  // Group bonuses
+  if (STATE.group) {
+    const g = GROUPS.find(gr => gr.id === STATE.group);
+    if (g && g.perks.includes('traceBonus')) b.traceReduction += 0.50;
+  }
+  return b;
+}
+
+// ===== TERMINAL OUTPUT =====
+function addLine(text, cssClass) {
+  const div = document.createElement('div');
+  div.className = 'line' + (cssClass ? ' ' + cssClass : '');
+  div.innerHTML = colorize(text);
+  output.appendChild(div);
+  output.scrollTop = output.scrollHeight;
+  return div;
+}
+
+function addLines(lines) {
+  lines.forEach(l => addLine(l));
+}
+
+function colorize(text) {
+  return text
+    .replace(/\[green\](.*?)\[\/green\]/g, '<span class="c-green">$1</span>')
+    .replace(/\[red\](.*?)\[\/red\]/g, '<span class="c-red">$1</span>')
+    .replace(/\[yellow\](.*?)\[\/yellow\]/g, '<span class="c-yellow">$1</span>')
+    .replace(/\[cyan\](.*?)\[\/cyan\]/g, '<span class="c-cyan">$1</span>')
+    .replace(/\[blue\](.*?)\[\/blue\]/g, '<span class="c-blue">$1</span>')
+    .replace(/\[purple\](.*?)\[\/purple\]/g, '<span class="c-purple">$1</span>')
+    .replace(/\[orange\](.*?)\[\/orange\]/g, '<span class="c-orange">$1</span>')
+    .replace(/\[dim\](.*?)\[\/dim\]/g, '<span class="c-dim">$1</span>')
+    .replace(/\[bold\](.*?)\[\/bold\]/g, '<span class="c-bold">$1</span>');
+}
+
+async function typeText(text, speed = 20) {
+  const div = document.createElement('div');
+  div.className = 'line';
+  output.appendChild(div);
+  const chars = text.split('');
+  for (let i = 0; i < chars.length; i++) {
+    div.innerHTML = colorize(text.substring(0, i + 1)) + '<span class="typing-cursor">_</span>';
+    output.scrollTop = output.scrollHeight;
+    await sleep(speed);
+  }
+  div.innerHTML = colorize(text);
+  output.scrollTop = output.scrollHeight;
+  return div;
+}
+
+async function typeLines(lines, speed = 20, lineDelay = 100) {
+  for (const line of lines) {
+    await typeText(line, speed);
+    await sleep(lineDelay);
+  }
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function clearOutput() { output.innerHTML = ''; }
+
+// ===== STATUS BAR UPDATE =====
+function updateBar() {
+  $('bar-wlc').textContent = STATE.wlc.toFixed(2);
+  $('bar-rep').textContent = STATE.rep;
+  const g = STATE.group ? GROUPS.find(gr => gr.id === STATE.group) : null;
+  $('bar-group').textContent = g ? g.name : 'None';
+  if (g) $('bar-group').style.color = g.color;
+  const rigNames = ['Basic','Enhanced','Advanced','Pro','Elite','Quantum'];
+  $('bar-rig').textContent = rigNames[Math.min(STATE.ownedUpgrades.filter(u => u.startsWith('cpu') || u.startsWith('ram')).length, 5)];
+  // Time
+  const now = new Date();
+  $('bar-time').textContent = now.toLocaleTimeString('en-US',{hour12:false});
+  // Connection
+  if (STATE.connected) {
+    $('bar-connection').style.display = '';
+    $('bar-conn-target').textContent = STATE.connected.ip;
+  } else {
+    $('bar-connection').style.display = 'none';
+  }
+  // Check emails
+  checkEmails();
+  // Save
+  saveGame();
+}
+
+// ===== TRACE SYSTEM =====
+function startTrace(sys) {
+  const bonuses = getBonuses();
+  const baseTime = 60 * (11 - sys.security);
+  STATE.traceMax = baseTime * (1 + bonuses.traceReduction);
+  if (STATE.godMode) STATE.traceMax = 999999;
+  STATE.trace = 0;
+  $('trace-bar-container').classList.add('active');
+  updateTraceBar();
+  STATE.traceInterval = setInterval(() => {
+    if (STATE.godMode) return; // God mode prevents trace
+    STATE.trace += 1;
+    updateTraceBar();
+    if (STATE.trace >= STATE.traceMax) {
+      clearInterval(STATE.traceInterval);
+      STATE.traceInterval = null;
+      caught();
+    }
+  }, 1000);
+}
+
+function updateTraceBar() {
+  const pct = Math.min((STATE.trace / STATE.traceMax) * 100, 100);
+  $('trace-bar-fill').style.width = pct + '%';
+  $('trace-percent').textContent = pct.toFixed(0) + '%';
+  if (STATE.connected) {
+    $('connected-to').textContent = `Connected: ${STATE.connected.name} (${STATE.connected.ip})`;
+  }
+  // Color changes
+  if (pct > 75) {
+    $('trace-bar-fill').style.background = '#ff0000';
+  } else if (pct > 50) {
+    $('trace-bar-fill').style.background = '#ff4400';
+  } else if (pct > 25) {
+    $('trace-bar-fill').style.background = '#ff8800';
+  } else {
+    $('trace-bar-fill').style.background = 'var(--red)';
+  }
+}
+
+function addTrace(amount) {
+  if (STATE.godMode) return; // God mode prevents trace
+  STATE.trace = Math.min(STATE.trace + amount, STATE.traceMax);
+  updateTraceBar();
+  if (STATE.trace >= STATE.traceMax) {
+    clearInterval(STATE.traceInterval);
+    STATE.traceInterval = null;
+    caught();
+  }
+}
+
+async function caught() {
+  const bonuses = getBonuses();
+  const wlcLoss = Math.max(STATE.wlc * 0.2 * (1 - bonuses.catchProtect), 0);
+  const repLoss = Math.max(Math.floor(STATE.rep * 0.1 * (1 - bonuses.catchProtect)), 0);
+  addLine('');
+  addLine('[red][bold]██████████████████████████████████████████[/bold][/red]');
+  addLine('[red][bold]  !!! TRACE COMPLETE - YOU HAVE BEEN CAUGHT !!![/bold][/red]');
+  addLine('[red][bold]██████████████████████████████████████████[/bold][/red]');
+  addLine('');
+  addLine(`[red]Connection forcibly terminated.[/red]`);
+  addLine(`[red]WLC lost: -${wlcLoss.toFixed(2)} WLC[/red]`);
+  addLine(`[red]Reputation lost: -${repLoss} REP[/red]`);
+  STATE.wlc = Math.max(STATE.wlc - wlcLoss, 0);
+  STATE.rep = Math.max(STATE.rep - repLoss, 0);
+  addTransaction(-wlcLoss, 'Caught by trace');
+  addHackLogEntry('caught', STATE.connected ? STATE.connected.ip : 'unknown', `Traced! Lost ${wlcLoss.toFixed(2)} WLC and ${repLoss} REP`);
+  doDisconnect();
+  updateBar();
+}
+
+function doDisconnect() {
+  STATE.connected = null;
+  STATE.crackedPorts = {};
+  if (STATE.traceInterval) {
+    clearInterval(STATE.traceInterval);
+    STATE.traceInterval = null;
+  }
+  STATE.trace = 0;
+  $('trace-bar-container').classList.remove('active');
+  promptEl.textContent = 'root@blackhat:~$';
+  updateBar();
+}
+
+// ===== TRANSACTION HISTORY =====
+function addTransaction(amount, desc) {
+  STATE.transactions.push({amount, desc, time: new Date().toLocaleTimeString('en-US',{hour12:false})});
+}
+
+// ===== EMAIL SYSTEM =====
+function checkEmails() {
+  ALL_EMAILS.forEach(e => {
+    if (!STATE.emails.includes(e.id) && STATE.rep >= e.triggerRep) {
+      STATE.emails.push(e.id);
+      // Notification
+      setTimeout(() => {
+        addLine(`[cyan][NEW EMAIL][/cyan] From: ${e.from} — "${e.subject}"`);
+      }, 500);
+    }
+  });
+}
+
+// ===== CRACK MINI-PUZZLES =====
+const WORDS_POOL = ['FIREWALL','PROTOCOL','KERNEL','EXPLOIT','CIPHER','DAEMON','SOCKET','BINARY','PACKET','BUFFER','ROUTER','MEMORY','SYSTEM','ACCESS','BREACH','MATRIX','VECTOR','SCRIPT','MODULE','THREAD','PROXY','TOKEN','ADMIN','SHELL','DEBUG'];
+
+function generatePuzzle(port, security) {
+  const bonuses = getBonuses();
+  const baseTime = Math.max(12 - security, 4) + bonuses.crackTime;
+
+  if (port === 22) {
+    // SSH: Speed typing
+    const word = WORDS_POOL[Math.floor(Math.random() * WORDS_POOL.length)];
+    const scrambled = word.split('').map(c => Math.random() > 0.5 ? c : String.fromCharCode(33 + Math.floor(Math.random()*90))).join('');
+    const pass = word.substring(0, 3) + Math.floor(Math.random()*999) + word.substring(3);
+    return {type:'speed', title:'SSH BRUTE FORCE', instruction:'Type the password before it disappears!', answer:pass, time:baseTime, display:pass};
+  } else if (port === 80 || port === 8080) {
+    // HTTP: Anagram
+    const word = WORDS_POOL[Math.floor(Math.random() * WORDS_POOL.length)];
+    let scrambled = word.split('').sort(() => Math.random() - 0.5).join('');
+    while (scrambled === word) scrambled = word.split('').sort(() => Math.random() - 0.5).join('');
+    return {type:'anagram', title:'HTTP EXPLOIT', instruction:'Unscramble this word:', answer:word, time:baseTime + 5, display:scrambled};
+  } else if (port === 443 || port === 8443) {
+    // HTTPS: Number sequence
+    const start = Math.floor(Math.random() * 10) + 1;
+    const step = Math.floor(Math.random() * 5) + 2;
+    const seq = [];
+    for (let i = 0; i < 4; i++) seq.push(start + step * i);
+    const answer = start + step * 4;
+    return {type:'sequence', title:'HTTPS DECRYPT', instruction:'Complete the sequence:', answer:String(answer), time:baseTime + 3, display:seq.join(', ') + ', ?'};
+  } else if (port === 3306 || port === 1433 || port === 5432 || port === 1521) {
+    // DB: SQL injection
+    const injections = ["' OR 1=1 --","' UNION SELECT * --","'; DROP TABLE users;--","' OR 'a'='a","1; SELECT * FROM passwords"];
+    const inj = injections[Math.floor(Math.random() * injections.length)];
+    return {type:'speed', title:'DATABASE INJECTION', instruction:'Type the SQL injection string!', answer:inj, time:baseTime + 3, display:inj};
+  } else if (port === 21) {
+    // FTP: Pattern match
+    const patterns = ['ABCABC','XYZXYZ','121212','AABBAABB','ABCDEF'];
+    const p = patterns[Math.floor(Math.random() * patterns.length)];
+    return {type:'speed', title:'FTP EXPLOIT', instruction:'Type the pattern!', answer:p, time:baseTime, display:p};
+  } else if (port === 3389) {
+    // RDP
+    const pass = 'RDP' + Math.floor(Math.random()*9999);
+    return {type:'speed', title:'RDP CRACK', instruction:'Type the credentials!', answer:pass, time:baseTime, display:pass};
+  } else if (port === 502) {
+    // SCADA
+    const code = 'SCADA-' + Math.floor(Math.random()*999);
+    return {type:'speed', title:'SCADA OVERRIDE', instruction:'Type the override code!', answer:code, time:baseTime + 2, display:code};
+  } else if (port === 554) {
+    const code = 'RTSP://' + Math.floor(Math.random()*255) + '.' + Math.floor(Math.random()*255);
+    return {type:'speed', title:'STREAM INTERCEPT', instruction:'Type the stream address!', answer:code, time:baseTime + 2, display:code};
+  } else if (port === 5555) {
+    const cmd = 'adb connect ' + Math.floor(Math.random()*255);
+    return {type:'speed', title:'ADB EXPLOIT', instruction:'Type the ADB command!', answer:cmd, time:baseTime + 2, display:cmd};
+  } else {
+    // Generic
+    const pass = 'PORT' + port + '-' + Math.floor(Math.random()*9999);
+    return {type:'speed', title:'PORT ' + port + ' CRACK', instruction:'Type the access code!', answer:pass, time:baseTime, display:pass};
+  }
+}
+
+let puzzleResolve = null;
+let puzzleTimer = null;
+let puzzleTimeLeft = 0;
+
+function showPuzzle(port, security) {
+  return new Promise((resolve) => {
+    const puzzle = generatePuzzle(port, security);
+    puzzleResolve = resolve;
+
+    $('puzzle-title').textContent = puzzle.title;
+    $('puzzle-instruction').textContent = puzzle.instruction;
+    $('puzzle-content').textContent = puzzle.display;
+    $('puzzle-input').value = '';
+    $('puzzle-result').textContent = '';
+    $('puzzle-result').style.color = '';
+    $('puzzle-overlay').classList.add('active');
+    $('puzzle-input').focus();
+
+    puzzleTimeLeft = puzzle.time;
+    $('puzzle-timer').textContent = puzzleTimeLeft.toFixed(1) + 's';
+
+    // For speed type, flash then hide after a delay proportional to difficulty
+    if (puzzle.type === 'speed') {
+      const showTime = Math.max(3000 - security * 200, 800);
+      setTimeout(() => {
+        $('puzzle-content').textContent = '????????';
+      }, showTime);
+    }
+
+    puzzleTimer = setInterval(() => {
+      puzzleTimeLeft -= 0.1;
+      $('puzzle-timer').textContent = puzzleTimeLeft.toFixed(1) + 's';
+      if (puzzleTimeLeft <= 0) {
+        clearInterval(puzzleTimer);
+        puzzleTimer = null;
+        $('puzzle-result').textContent = 'TIME UP! CRACK FAILED!';
+        $('puzzle-result').style.color = 'var(--red)';
+        setTimeout(() => {
+          $('puzzle-overlay').classList.remove('active');
+          cmdInput.focus();
+          resolve(false);
+        }, 1500);
+      }
+    }, 100);
+
+    // Handle input
+    const handler = (e) => {
+      if (e.key === 'Enter') {
+        const val = $('puzzle-input').value.trim();
+        clearInterval(puzzleTimer);
+        puzzleTimer = null;
+        $('puzzle-input').removeEventListener('keydown', handler);
+        if (val.toUpperCase() === puzzle.answer.toUpperCase()) {
+          $('puzzle-result').textContent = 'ACCESS GRANTED!';
+          $('puzzle-result').style.color = 'var(--green)';
+          setTimeout(() => {
+            $('puzzle-overlay').classList.remove('active');
+            cmdInput.focus();
+            resolve(true);
+          }, 1000);
+        } else {
+          $('puzzle-result').textContent = `WRONG! Expected: ${puzzle.answer}`;
+          $('puzzle-result').style.color = 'var(--red)';
+          setTimeout(() => {
+            $('puzzle-overlay').classList.remove('active');
+            cmdInput.focus();
+            resolve(false);
+          }, 1500);
+        }
+      } else if (e.key === 'Escape') {
+        clearInterval(puzzleTimer);
+        puzzleTimer = null;
+        $('puzzle-input').removeEventListener('keydown', handler);
+        $('puzzle-overlay').classList.remove('active');
+        cmdInput.focus();
+        resolve(false);
+      }
+    };
+    $('puzzle-input').addEventListener('keydown', handler);
+  });
+}
+
+// ===== PANELS =====
+let activePanel = null;
+
+function togglePanel(name) {
+  if (activePanel === name) {
+    closePanel(name);
+    return;
+  }
+  if (activePanel) closePanel(activePanel);
+  $('panel-' + name).classList.add('active');
+  activePanel = name;
+  renderPanel(name);
+}
+
+function closePanel(name) {
+  $('panel-' + name).classList.remove('active');
+  if (activePanel === name) activePanel = null;
+}
+
+function renderPanel(name) {
+  switch(name) {
+    case 'shop': renderShop(); break;
+    case 'missions': renderMissions(); break;
+    case 'email': renderEmail(); break;
+    case 'net': renderNet(); break;
+    case 'groups': renderGroups(); break;
+  }
+}
+
+function renderShop() {
+  const body = $('shop-body');
+  body.innerHTML = `<div style="color:var(--yellow);margin-bottom:10px">Your WLC: ${STATE.wlc.toFixed(2)}</div>`;
+  SHOP_ITEMS.forEach(item => {
+    const owned = STATE.ownedUpgrades.includes(item.id);
+    const canBuy = STATE.wlc >= item.price && !owned;
+    const div = document.createElement('div');
+    div.className = 'shop-item' + (owned ? ' owned' : '');
+    div.innerHTML = `
+      <div class="item-name">${item.name} ${owned ? '[green][OWNED][/green]' : ''}</div>
+      <div class="item-desc">${item.desc}</div>
+      <div class="item-price">${owned ? 'PURCHASED' : item.price + ' WLC'}</div>
+      <div class="item-effect">${item.effect}</div>
+    `;
+    div.querySelector('.item-name').innerHTML = colorize(div.querySelector('.item-name').textContent.replace('[green]','<span class="c-green">').replace('[/green]','</span>').replace('[OWNED]','[OWNED]'));
+    if (owned) {
+      div.querySelector('.item-name').innerHTML = `${item.name} <span class="c-green">[OWNED]</span>`;
+    }
+    if (canBuy) {
+      div.onclick = () => buyItem(item);
+    }
+    body.appendChild(div);
+  });
+}
+
+function buyItem(item) {
+  if (STATE.wlc < item.price || STATE.ownedUpgrades.includes(item.id)) return;
+  STATE.wlc -= item.price;
+  STATE.ownedUpgrades.push(item.id);
+  addTransaction(-item.price, 'Purchased: ' + item.name);
+  addLine(`[green]Purchased: ${item.name}[/green]`);
+  addLine(`[dim]${item.effect}[/dim]`);
+  updateBar();
+  renderShop();
+}
+
+function renderMissions() {
+  const body = $('missions-body');
+  body.innerHTML = '';
+  MISSIONS.forEach(m => {
+    const completed = STATE.completedMissions.includes(m.id);
+    const isActive = STATE.activeMission === m.id;
+    const locked = STATE.rep < m.unlockRep;
+    const div = document.createElement('div');
+    div.className = 'mission-item' + (completed ? ' completed' : '') + (isActive ? ' active-mission' : '');
+    const diffStars = '★'.repeat(m.difficulty) + '☆'.repeat(10 - m.difficulty);
+    div.innerHTML = `
+      <div class="mission-title">${completed ? '[DONE] ' : locked ? '[LOCKED] ' : isActive ? '[ACTIVE] ' : ''}#${m.id}: ${m.title}</div>
+      <div class="mission-story">${locked ? 'Requires ' + m.unlockRep + ' REP to unlock' : m.story}</div>
+      <div class="mission-diff" style="color:var(--orange)">${diffStars}</div>
+      <div class="mission-reward">${locked ? '' : 'Target: ' + m.target + ' | Reward: ' + m.reward + ' WLC + ' + m.repReward + ' REP'}</div>
+    `;
+    if (!completed && !locked && !isActive) {
+      div.onclick = () => acceptMission(m);
+    }
+    body.appendChild(div);
+  });
+}
+
+function acceptMission(m) {
+  STATE.activeMission = m.id;
+  addLine(`[yellow]Mission accepted: ${m.title}[/yellow]`);
+  addLine(`[dim]Objective: ${m.objective} from ${m.target}[/dim]`);
+  if (!STATE.discoveredSystems.includes(m.target)) {
+    STATE.discoveredSystems.push(m.target);
+    addLine(`[cyan]System discovered: ${m.target}[/cyan]`);
+  }
+  updateBar();
+  renderMissions();
+}
+
+function checkMissionComplete(action, target) {
+  if (!STATE.activeMission) return;
+  const m = MISSIONS.find(mi => mi.id === STATE.activeMission);
+  if (!m) return;
+  // Parse objective: "download <file>" from <target>
+  const parts = m.objective.split(' ');
+  const verb = parts[0];
+  const file = parts.slice(1).join(' ');
+  if (verb === 'download' && action === 'download' && target === file && STATE.connected && STATE.connected.ip === m.target) {
+    completeMission(m);
+  }
+}
+
+async function completeMission(m) {
+  STATE.completedMissions.push(m.id);
+  STATE.activeMission = null;
+  STATE.wlc += m.reward;
+  STATE.rep += m.repReward;
+  addTransaction(m.reward, 'Mission: ' + m.title);
+  addHackLogEntry('mission', m.target, `Completed: ${m.title} (+${m.reward} WLC, +${m.repReward} REP)`);
+  addLine('');
+  addLine('[green][bold]═══════════════════════════════════════[/bold][/green]');
+  addLine('[green][bold]  MISSION COMPLETE: ' + m.title + '[/bold][/green]');
+  addLine('[green]  +' + m.reward + ' WLC | +' + m.repReward + ' REP[/green]');
+  addLine('[green][bold]═══════════════════════════════════════[/bold][/green]');
+  addLine('');
+  updateBar();
+  if (activePanel === 'missions') renderMissions();
+}
+
+function renderEmail() {
+  const body = $('email-body');
+  body.innerHTML = '';
+  if (STATE.emails.length === 0) {
+    body.innerHTML = '<div style="color:var(--dim)">No emails yet.</div>';
+    return;
+  }
+  // Show list or single email
+  const emails = STATE.emails.map(id => ALL_EMAILS.find(e => e.id === id)).filter(Boolean).reverse();
+  emails.forEach(e => {
+    const unread = !STATE.emailRead.includes(e.id);
+    const div = document.createElement('div');
+    div.className = 'email-item' + (unread ? ' unread' : '');
+    div.innerHTML = `
+      <div class="email-from">${e.from}</div>
+      <div class="email-subject">${e.subject}</div>
+      <div class="email-preview">${e.body.substring(0, 60)}...</div>
+    `;
+    div.onclick = () => showEmail(e);
+    body.appendChild(div);
+  });
+}
+
+function showEmail(e) {
+  if (!STATE.emailRead.includes(e.id)) STATE.emailRead.push(e.id);
+  const body = $('email-body');
+  body.innerHTML = `
+    <div style="margin-bottom:8px;cursor:pointer;color:var(--cyan)" onclick="renderEmail()">< Back to inbox</div>
+    <div class="email-body-view">
+      <div class="email-header">
+        <div>From: ${e.from}</div>
+        <div>Subject: ${e.subject}</div>
+      </div>
+      <div class="email-content">${e.body.replace(/\n/g,'<br>')}</div>
+    </div>
+  `;
+}
+
+function renderNet() {
+  const body = $('net-body');
+  body.innerHTML = '';
+  const categories = ['personal','business','corporate','government','infrastructure','secret'];
+  const catNames = {'personal':'PERSONAL DEVICES','business':'BUSINESS SYSTEMS','corporate':'CORPORATE NETWORKS','government':'GOVERNMENT SYSTEMS','infrastructure':'CRITICAL INFRASTRUCTURE','secret':'SECRET / DARK NET'};
+
+  categories.forEach(cat => {
+    const systems = SYSTEMS.filter(s => s.category === cat);
+    const discovered = systems.filter(s => STATE.discoveredSystems.includes(s.ip));
+    if (discovered.length === 0 && cat !== 'personal') return;
+
+    const catDiv = document.createElement('div');
+    catDiv.className = 'net-category';
+    catDiv.innerHTML = `<div class="net-category-title">${catNames[cat]} (${discovered.length}/${systems.length})</div>`;
+
+    const nodesDiv = document.createElement('div');
+    systems.forEach(s => {
+      const disc = STATE.discoveredSystems.includes(s.ip);
+      const hacked = STATE.hackedSystems.includes(s.ip);
+      const conn = STATE.connected && STATE.connected.ip === s.ip;
+      if (!disc) return;
+      const node = document.createElement('span');
+      node.className = 'net-node' + (hacked ? ' hacked' : conn ? ' connected' : ' locked');
+      node.textContent = `${s.ip} [${s.name}]`;
+      node.title = `Security: ${s.security}/10 | OS: ${s.os}`;
+      node.onclick = () => {
+        addLine(`[cyan]> scan ${s.ip}[/cyan]`);
+        processCommand('scan ' + s.ip);
+      };
+      nodesDiv.appendChild(node);
+    });
+    catDiv.appendChild(nodesDiv);
+    body.appendChild(catDiv);
+  });
+}
+
+function renderGroups() {
+  const body = $('groups-body');
+  body.innerHTML = '';
+  GROUPS.forEach(g => {
+    const joined = STATE.group === g.id;
+    const canJoin = STATE.rep >= g.req.rep && STATE.wlc >= g.req.wlc;
+    const div = document.createElement('div');
+    div.className = 'group-item' + (joined ? ' joined' : '');
+    div.innerHTML = `
+      <div class="group-name" style="color:${g.color}">${g.name} ${joined ? '<span class="c-green">[JOINED]</span>' : ''}</div>
+      <div class="group-req">Requires: ${g.req.rep} REP${g.req.wlc > 0 ? ' + ' + g.req.wlc + ' WLC' : ''}</div>
+      <div class="group-perk">Perk: ${g.perk}</div>
+      ${!joined ? `<button class="group-join-btn" ${!canJoin ? 'disabled' : ''} onclick="joinGroup('${g.id}')">${canJoin ? 'JOIN' : 'LOCKED'}</button>` : ''}
+      ${joined ? '<div style="margin-top:8px;border-top:1px solid var(--border);padding-top:8px"><div style="color:var(--dim);margin-bottom:4px">GROUP CHAT:</div>' + g.chat.map(c => `<div><span style="color:${g.color}">${c.user}:</span> <span style="color:var(--white)">${c.msg}</span></div>`).join('') + '</div>' : ''}
+    `;
+    body.appendChild(div);
+  });
+}
+
+function joinGroup(id) {
+  const g = GROUPS.find(gr => gr.id === id);
+  if (!g) return;
+  if (STATE.rep < g.req.rep || STATE.wlc < g.req.wlc) return;
+  if (g.req.wlc > 0) {
+    STATE.wlc -= g.req.wlc;
+    addTransaction(-g.req.wlc, 'Group buy-in: ' + g.name);
+  }
+  STATE.group = id;
+  addLine(`[green]Joined group: ${g.name}[/green]`);
+  addLine(`[dim]Perk: ${g.perk}[/dim]`);
+  updateBar();
+  renderGroups();
+}
+
+// ===== COMMAND PROCESSING =====
+const ALL_COMMANDS = ['help','scan','connect','crack','exploit','download','upload','ls','cat','rm','disconnect','clear','status','rig','shop','missions','groups','email','bank','net','whoami','sudo','tutorial','irc','chat','rivals','hack','log','journal','theme','cowsay','matrix'];
+
+async function processCommand(raw) {
+  const trimmed = raw.trim();
+  if (!trimmed) return;
+
+  // Admin commands: "admin 1", "admin 2", etc.
+  if (/^admin\s+\d$/.test(trimmed)) {
+    await handleAdminInput(trimmed.slice(-1));
+    return;
+  }
+
+  // Tutorial mode: check if the command matches the expected one
+  if (STATE.tutorialActive) {
+    await handleTutorialCommand(trimmed);
+    return;
+  }
+
+  // IRC mode: if in a channel and message doesn't start with a known command, treat as chat
+  if (STATE.ircMode && STATE.ircChannel) {
+    const firstWord = trimmed.split(/\s+/)[0].toLowerCase();
+    const isCommand = ALL_COMMANDS.includes(firstWord) || firstWord === 'admin' || firstWord === 'sudo' || /^admin\s+\d$/.test(trimmed);
+    if (!isCommand && firstWord !== 'irc' && firstWord !== 'chat') {
+      // Treat as IRC message
+      const time = new Date().toLocaleTimeString('en-US', {hour12:false, hour:'2-digit', minute:'2-digit'});
+      addLine(`[dim][${time}][/dim] [green]<you>[/green] ${trimmed}`);
+      // NPC response chance
+      setTimeout(() => {
+        if (!STATE.ircChannel) return;
+        const msgs = IRC_MESSAGES[STATE.ircChannel];
+        if (msgs && Math.random() > 0.3) {
+          const resp = msgs[Math.floor(Math.random() * msgs.length)];
+          const t = new Date().toLocaleTimeString('en-US', {hour12:false, hour:'2-digit', minute:'2-digit'});
+          addLine(`[dim][${t}][/dim] [cyan]<${resp.nick}>[/cyan] ${resp.msg}`);
+          checkIrcIpReveals(resp.msg);
+        }
+      }, 1500 + Math.random() * 3000);
+      return;
+    }
+  }
+
+  // Intercept multi-word easter eggs before switch
+  if (trimmed.toLowerCase() === 'rm -rf /' || trimmed.toLowerCase() === 'rm -rf /*') {
+    await cmdFakeRmRf();
+    return;
+  }
+  if (trimmed.toLowerCase() === 'hack the planet') {
+    addLine('[green][bold]HACK THE PLANET![/bold][/green]');
+    addLine('[cyan]"There is no right and wrong. There\'s only fun and boring."[/cyan]');
+    addLine('[dim]-- Hackers (1995)[/dim]');
+    return;
+  }
+  if (trimmed.toLowerCase() === 'sudo make me a sandwich') {
+    addLine('[green]Okay.[/green]');
+    addLine('[dim]*hands you a mass-produced sandwich from the dark web*[/dim]');
+    return;
+  }
+  if (trimmed === ':(){ :|:& };:') {
+    await cmdForkBomb();
+    return;
+  }
+
+  const parts = trimmed.split(/\s+/);
+  const cmd = parts[0].toLowerCase();
+  const args = parts.slice(1);
+
+  switch(cmd) {
+    // Main commands + short aliases
+    case 'help': case 'h': case '?': cmdHelp(); break;
+    case 'scan': case 's': cmdScan(args); break;
+    case 'connect': case 'c': case 'con': await cmdConnect(args); break;
+    case 'crack': case 'cr': await cmdCrack(args); break;
+    case 'exploit': case 'ex': cmdExploit(args); break;
+    case 'download': case 'dl': case 'get': await cmdDownload(args); break;
+    case 'upload': case 'ul': case 'put': cmdUpload(args); break;
+    case 'ls': case 'files': case 'dir': cmdLs(); break;
+    case 'cat': case 'read': case 'open': cmdCat(args); break;
+    case 'rm': case 'del': case 'delete': cmdRm(args); break;
+    case 'disconnect': case 'dc': case 'exit': case 'quit': cmdDisconnect(); break;
+    case 'clear': case 'cls': clearOutput(); break;
+    case 'status': case 'st': case 'me': cmdStatus(); break;
+    case 'rig': case 'hw': cmdRig(); break;
+    case 'shop': case 'buy': case 'store': togglePanel('shop'); break;
+    case 'missions': case 'm': case 'jobs': togglePanel('missions'); break;
+    case 'groups': case 'group': case 'g': case 'gang': togglePanel('groups'); break;
+    case 'email': case 'e': case 'mail': togglePanel('email'); break;
+    case 'bank': case 'b': case 'wallet': case 'wlc': cmdBank(); break;
+    case 'net': case 'n': case 'map': togglePanel('net'); break;
+    case 'whoami': case 'who': cmdWhoami(); break;
+    case 'sudo': cmdSudo(args); break;
+    case 'admin': cmdSudo(['admin']); break;
+    case 'tutorial': case 'tut': case 'learn': startTutorial(); break;
+    case 'restart': case 'reset': await cmdRestart(); break;
+    case 'login': showLoginScreen(); break;
+    case 'logout': doLogout(); break;
+    // New commands
+    case 'irc': case 'chat': await cmdIrc(args); break;
+    case 'rivals': case 'rival': cmdRivals(args); break;
+    case 'hack': await cmdHackRival(args); break;
+    case 'log': case 'journal': cmdLog(args); break;
+    case 'theme': case 'themes': cmdTheme(args); break;
+    // Easter eggs
+    case 'cowsay': cmdCowsay(args); break;
+    case 'matrix': await cmdMatrix(); break;
+    case 'ping': if (args[0] === 'god') { addLine('[cyan]PING god (∞.∞.∞.∞): 56 data bytes[/cyan]'); addLine('[yellow]Request timed out. God is busy.[/yellow]'); addLine('[yellow]Maybe try praying instead?[/yellow]'); } else { addLine(`[dim]PING ${args[0] || 'localhost'}: 64 bytes, time=1337ms[/dim]`); } break;
+    case 'nmap': if (args[0] === 'localhost') { addLine('[cyan]Starting Nmap 7.94 ( https://nmap.org )[/cyan]'); addLine(''); addLine('Host is up (0.00s latency).'); addLine('PORT     STATE    SERVICE'); addLine('22/tcp   open     ssh (you wish)'); addLine('80/tcp   open     http (serving memes)'); addLine('443/tcp  open     https (encrypted memes)'); addLine('1337/tcp open     elite-hacker-service'); addLine('8080/tcp open     your-mom-jokes'); addLine('6969/tcp open     nice'); addLine(''); addLine('[dim]Nmap done: 1 IP address (1 host up) scanned in 0.42s[/dim]'); addLine('[yellow]Wait... you just scanned yourself? Smooth move.[/yellow]'); } else { addLine(`[dim]Scanning ${args[0] || '...'}[/dim]`); } break;
+    case '69': addLine('[yellow]Nice.[/yellow]'); break;
+    case '420': addLine('[green]Blaze it! Your terminal briefly smells like... oregano.[/green]'); break;
+    default:
+      addLine(`[red]Command not found: ${cmd}[/red]`);
+      addLine(`[dim]Type 'h' for help. Short commands: s=scan, c=connect, cr=crack, dl=download, dc=disconnect[/dim]`);
+  }
+}
+
+function cmdHelp() {
+  addLine('[cyan][bold]═══════════════════════════════════════[/bold][/cyan]');
+  addLine('[cyan][bold]         BLACKHAT OS — COMMANDS        [/bold][/cyan]');
+  addLine('[cyan][bold]═══════════════════════════════════════[/bold][/cyan]');
+  addLine('');
+  addLine('[yellow]HACKING (shortcut):[/yellow]');
+  addLine('  [green]scan[/green] / [green]s[/green]  [dim]<ip>[/dim]      Scan a system');
+  addLine('  [green]connect[/green] / [green]c[/green]  [dim]<ip>[/dim]   Connect to system');
+  addLine('  [green]crack[/green] / [green]cr[/green]  [dim]<port>[/dim]  Crack a port');
+  addLine('  [green]exploit[/green] / [green]ex[/green]  [dim]<vuln>[/dim] Use exploit');
+  addLine('  [green]download[/green] / [green]dl[/green]  [dim]<file>[/dim] Steal a file');
+  addLine('  [green]upload[/green] / [green]ul[/green]  [dim]<tool>[/dim]  Upload tool');
+  addLine('  [green]disconnect[/green] / [green]dc[/green]      Leave system');
+  addLine('');
+  addLine('[yellow]FILES (shortcut):[/yellow]');
+  addLine('  [green]ls[/green] / [green]files[/green]          List files');
+  addLine('  [green]cat[/green] / [green]read[/green]  [dim]<file>[/dim]  Read a file');
+  addLine('  [green]rm[/green] / [green]del[/green]  [dim]<file>[/dim]   Delete file');
+  addLine('');
+  addLine('[yellow]INFO (shortcut):[/yellow]');
+  addLine('  [green]status[/green] / [green]st[/green]         Your stats');
+  addLine('  [green]rig[/green] / [green]hw[/green]            Hardware');
+  addLine('  [green]whoami[/green] / [green]who[/green]        Profile');
+  addLine('  [green]bank[/green] / [green]b[/green] / [green]wallet[/green]  WLC wallet');
+  addLine('');
+  addLine('[yellow]PANELS (shortcut):[/yellow]');
+  addLine('  [green]shop[/green] / [green]buy[/green]           Upgrade shop');
+  addLine('  [green]missions[/green] / [green]m[/green] / [green]jobs[/green] Mission list');
+  addLine('  [green]groups[/green] / [green]g[/green]           Hacker groups');
+  addLine('  [green]email[/green] / [green]e[/green]            Inbox');
+  addLine('  [green]net[/green] / [green]n[/green] / [green]map[/green]       Network map');
+  addLine('');
+  addLine('[yellow]SOCIAL:[/yellow]');
+  addLine('  [green]irc[/green] / [green]chat[/green]  [dim]<cmd>[/dim]    IRC chat (join/leave/send/list)');
+  addLine('  [green]rivals[/green] / [green]rival[/green]       Rival hacker info');
+  addLine('  [green]hack[/green]  [dim]<rival>[/dim]        Attack a rival hacker');
+  addLine('');
+  addLine('[yellow]TOOLS:[/yellow]');
+  addLine('  [green]log[/green] / [green]journal[/green]  [dim][args][/dim] Hack log (full/stats/export)');
+  addLine('  [green]theme[/green]  [dim][name][/dim]        Change terminal theme');
+  addLine('');
+  addLine('[yellow]OTHER:[/yellow]');
+  addLine('  [green]clear[/green] / [green]cls[/green]          Clear terminal');
+  addLine('  [green]tutorial[/green] / [green]tut[/green]       Replay tutorial');
+  addLine('  [green]admin[/green]               Admin panel');
+  addLine('  [green]restart[/green]             Reset everything');
+  addLine('  [green]help[/green]               Show this help');
+  addLine('  [green]sudo admin[/green]         Open admin panel');
+  addLine('');
+}
+
+function cmdScan(args) {
+  if (args.length === 0) {
+    addLine('[red]Usage: scan <ip>[/red]');
+    addLine('[dim]Known systems: ' + STATE.discoveredSystems.join(', ') + '[/dim]');
+    return;
+  }
+  const ip = args[0];
+  const sys = SYSTEMS.find(s => s.ip === ip);
+  if (!sys) {
+    addLine(`[red]System ${ip} not found in database.[/red]`);
+    addLine('[dim]Use "net" to see discovered systems.[/dim]');
+    return;
+  }
+  if (!STATE.discoveredSystems.includes(ip)) {
+    STATE.discoveredSystems.push(ip);
+  }
+  const bonuses = getBonuses();
+  addLine(`[cyan]Scanning ${ip}...[/cyan]`);
+  addLine('');
+  addLine(`[bold]TARGET: ${sys.name}[/bold]`);
+  addLine(`  IP:       ${sys.ip}`);
+  addLine(`  OS:       ${sys.os}`);
+  addLine(`  Security: ${'█'.repeat(sys.security)}${'░'.repeat(10 - sys.security)} ${sys.security}/10`);
+  addLine(`  Category: ${sys.category.toUpperCase()}`);
+  addLine(`  Ports:    ${sys.ports.map(p => `[green]${p}[/green]`).join(', ')}`);
+  if (bonuses.scanVulns || STATE.hackedSystems.includes(ip)) {
+    addLine(`  Vulns:    ${sys.vulns.map(v => `[red]${v}[/red]`).join(', ')}`);
+  } else {
+    addLine(`  Vulns:    [dim][Requires Exploit Kit to reveal][/dim]`);
+  }
+  addLine(`  Files:    ${sys.files.length} file(s)`);
+  addLine(`  Reward:   [yellow]${sys.reward} WLC[/yellow]`);
+  if (STATE.hackedSystems.includes(ip)) {
+    addLine(`  Status:   [green]PREVIOUSLY HACKED[/green]`);
+  }
+  addLine('');
+}
+
+async function cmdConnect(args) {
+  if (STATE.connected) {
+    addLine(`[red]Already connected to ${STATE.connected.ip}. Disconnect first.[/red]`);
+    return;
+  }
+  if (args.length === 0) {
+    addLine('[red]Usage: connect <ip>[/red]');
+    return;
+  }
+  const ip = args[0];
+  const sys = SYSTEMS.find(s => s.ip === ip);
+  if (!sys) {
+    addLine(`[red]System ${ip} not found.[/red]`);
+    return;
+  }
+  if (!STATE.discoveredSystems.includes(ip)) {
+    addLine(`[red]System ${ip} not in your database. Scan it first.[/red]`);
+    return;
+  }
+  // Check if secret system requires Elite group
+  if (sys.category === 'secret' && sys.ip !== 'onion.dark.1' && sys.ip !== 'onion.dark.2') {
+    const g = STATE.group ? GROUPS.find(gr => gr.id === STATE.group) : null;
+    if (!g || !g.perks.includes('secretAccess')) {
+      if (!STATE.godMode) {
+        addLine(`[red]ACCESS DENIED: This system requires Zero Day Elite membership.[/red]`);
+        return;
+      }
+    }
+  }
+
+  addLine(`[cyan]Connecting to ${ip}...[/cyan]`);
+  await sleep(500);
+  addLine(`[cyan]Establishing encrypted tunnel...[/cyan]`);
+  await sleep(300);
+
+  if (STATE.vpnActive) addLine('[green]VPN active — routing through secure tunnel[/green]');
+  if (STATE.proxyChain > 0) addLine(`[green]Proxy chain active — ${STATE.proxyChain === 1 ? '3' : '7'} proxies[/green]`);
+
+  STATE.connected = sys;
+  STATE.crackedPorts = {};
+  promptEl.textContent = `root@${sys.ip}:~$`;
+
+  addLine('');
+  addLine(`[green]Connected to ${sys.name} (${sys.ip})[/green]`);
+  addLine(`[yellow]TRACE STARTED — Disconnect before 100%![/yellow]`);
+  addLine(`[dim]Security Level: ${sys.security}/10 | OS: ${sys.os}[/dim]`);
+  addLine('');
+
+  addHackLogEntry('connect', sys.ip, `Connected to ${sys.name}`);
+  startTrace(sys);
+  updateBar();
+}
+
+async function cmdCrack(args) {
+  if (!STATE.connected) {
+    addLine('[red]Not connected to any system. Use "connect <ip>" first.[/red]');
+    return;
+  }
+  if (args.length === 0) {
+    addLine('[red]Usage: crack <port>[/red]');
+    addLine('[dim]Open ports: ' + STATE.connected.ports.join(', ') + '[/dim]');
+    return;
+  }
+  const port = parseInt(args[0]);
+  if (!STATE.connected.ports.includes(port)) {
+    addLine(`[red]Port ${port} is not open on this system.[/red]`);
+    return;
+  }
+  if (STATE.crackedPorts[port]) {
+    addLine(`[yellow]Port ${port} is already cracked.[/yellow]`);
+    return;
+  }
+
+  // Auto-crack check
+  const bonuses = getBonuses();
+  if (bonuses.autoCrack >= STATE.connected.security) {
+    addLine(`[green]Auto-cracking port ${port}... SUCCESS[/green]`);
+    STATE.crackedPorts[port] = true;
+    addTrace(2);
+    return;
+  }
+
+  addLine(`[cyan]Initiating crack on port ${port}...[/cyan]`);
+  const success = await showPuzzle(port, STATE.connected.security);
+
+  if (success) {
+    STATE.crackedPorts[port] = true;
+    addLine(`[green]Port ${port} CRACKED![/green]`);
+    addTrace(5);
+  } else {
+    addLine(`[red]Crack failed on port ${port}. Trace increased.[/red]`);
+    addTrace(STATE.traceMax * 0.20);
+  }
+}
+
+function cmdExploit(args) {
+  if (!STATE.connected) {
+    addLine('[red]Not connected to any system.[/red]');
+    return;
+  }
+  if (args.length === 0) {
+    addLine('[red]Usage: exploit <vulnerability>[/red]');
+    const bonuses = getBonuses();
+    if (bonuses.scanVulns || STATE.hackedSystems.includes(STATE.connected.ip)) {
+      addLine('[dim]Known vulns: ' + STATE.connected.vulns.join(', ') + '[/dim]');
+    }
+    return;
+  }
+  const vuln = args[0].toLowerCase();
+  const bonuses = getBonuses();
+
+  if (STATE.connected.vulns.includes(vuln) || (vuln === '???' && STATE.connected.vulns.includes('???')) || bonuses.zeroDay) {
+    // Need at least one cracked port
+    const crackedCount = Object.keys(STATE.crackedPorts).length;
+    if (crackedCount === 0) {
+      addLine('[red]You need at least one cracked port to deploy an exploit.[/red]');
+      return;
+    }
+    addLine(`[green]Deploying exploit: ${vuln}...[/green]`);
+    addLine('[green]Exploit successful! System compromised.[/green]');
+    addLine('[green]Full access granted. You can now download files.[/green]');
+    addHackLogEntry('exploit', STATE.connected.ip, `Exploited ${STATE.connected.name} via ${vuln}`);
+    if (!STATE.hackedSystems.includes(STATE.connected.ip)) {
+      STATE.hackedSystems.push(STATE.connected.ip);
+      // Check if rival already hacked it
+      const rivalReduction = checkRivalHack(STATE.connected.ip);
+      // Award WLC + Rep
+      let wlcReward = STATE.connected.reward * (1 - rivalReduction);
+      let repReward = Math.floor(STATE.connected.security * 5 * (1 - rivalReduction));
+      // Group bonuses
+      const g = STATE.group ? GROUPS.find(gr => gr.id === STATE.group) : null;
+      if (g) {
+        if (g.perks.includes('wlcBonus')) wlcReward *= 1.5;
+        if (g.perks.includes('govRepBonus') && STATE.connected.category === 'government') repReward = Math.floor(repReward * 1.25);
+      }
+      STATE.wlc += wlcReward;
+      STATE.rep += repReward;
+      addTransaction(wlcReward, 'Hacked: ' + STATE.connected.name);
+      addLine(`[yellow]+${wlcReward.toFixed(2)} WLC[/yellow] | [cyan]+${repReward} REP[/cyan]`);
+    }
+    addTrace(10);
+    updateBar();
+  } else {
+    addLine(`[red]Exploit "${vuln}" failed. Vulnerability not found on this system.[/red]`);
+    addTrace(STATE.traceMax * 0.15);
+  }
+}
+
+async function cmdDownload(args) {
+  if (!STATE.connected) {
+    addLine('[red]Not connected to any system.[/red]');
+    return;
+  }
+  if (args.length === 0) {
+    addLine('[red]Usage: download <filename>[/red]');
+    addLine('[dim]Use "ls" to see available files.[/dim]');
+    return;
+  }
+  if (!STATE.hackedSystems.includes(STATE.connected.ip)) {
+    addLine('[red]System not exploited. Crack ports and exploit vulnerabilities first.[/red]');
+    return;
+  }
+  const fname = args.join(' ');
+  const file = STATE.connected.files.find(f => f.name === fname);
+  if (!file) {
+    addLine(`[red]File not found: ${fname}[/red]`);
+    return;
+  }
+  if (STATE.downloads.includes(STATE.connected.ip + ':' + fname)) {
+    addLine(`[yellow]Already downloaded: ${fname}[/yellow]`);
+    return;
+  }
+
+  const bonuses = getBonuses();
+  const dlTime = Math.max(2000 - bonuses.dlSpeed * 1500, 500);
+
+  addLine(`[cyan]Downloading ${fname} (${file.size})...[/cyan]`);
+
+  // Progress bar
+  const progDiv = document.createElement('div');
+  progDiv.className = 'line';
+  output.appendChild(progDiv);
+
+  const steps = 20;
+  for (let i = 0; i <= steps; i++) {
+    const pct = Math.floor((i / steps) * 100);
+    const filled = '█'.repeat(i);
+    const empty = '░'.repeat(steps - i);
+    progDiv.innerHTML = `<span class="c-green">[${filled}${empty}] ${pct}%</span>`;
+    output.scrollTop = output.scrollHeight;
+    await sleep(dlTime / steps);
+  }
+
+  STATE.downloads.push(STATE.connected.ip + ':' + fname);
+  addLine(`[green]Download complete: ${fname}[/green]`);
+  addTrace(8);
+  addHackLogEntry('download', STATE.connected.ip, `Downloaded ${fname} from ${STATE.connected.name}`);
+
+  // Check file reveals
+  checkFileReveals(file);
+
+  // Check mission
+  checkMissionComplete('download', fname);
+  updateBar();
+}
+
+function cmdUpload(args) {
+  if (!STATE.connected) {
+    addLine('[red]Not connected to any system.[/red]');
+    return;
+  }
+  if (!STATE.hackedSystems.includes(STATE.connected.ip)) {
+    addLine('[red]System not exploited yet.[/red]');
+    return;
+  }
+  if (args.length === 0) {
+    addLine('[red]Usage: upload <virus|backdoor|keylogger>[/red]');
+    return;
+  }
+  const tool = args[0].toLowerCase();
+  const tools = {
+    'virus': 'Virus deployed. System will crash in 24h.',
+    'backdoor': 'Backdoor installed. Persistent access granted.',
+    'keylogger': 'Keylogger active. Capturing credentials.',
+    'rootkit': 'Rootkit installed. Full stealth access.',
+    'ransomware': 'Ransomware deployed. Files encrypted.',
+  };
+  if (!tools[tool]) {
+    addLine(`[red]Unknown tool: ${tool}[/red]`);
+    addLine('[dim]Available: virus, backdoor, keylogger, rootkit, ransomware[/dim]');
+    return;
+  }
+  STATE.uploads[STATE.connected.ip] = STATE.uploads[STATE.connected.ip] || [];
+  if (STATE.uploads[STATE.connected.ip].includes(tool)) {
+    addLine(`[yellow]${tool} already uploaded to this system.[/yellow]`);
+    return;
+  }
+  STATE.uploads[STATE.connected.ip].push(tool);
+  addLine(`[green]Uploading ${tool}...[/green]`);
+  addLine(`[green]${tools[tool]}[/green]`);
+  addHackLogEntry('upload', STATE.connected.ip, `Uploaded ${tool} to ${STATE.connected.name}`);
+  addTrace(5);
+}
+
+function cmdLs() {
+  if (!STATE.connected) {
+    addLine('[red]Not connected to any system.[/red]');
+    return;
+  }
+  addLine(`[cyan]Files on ${STATE.connected.name}:[/cyan]`);
+  addLine('');
+  STATE.connected.files.forEach(f => {
+    const downloaded = STATE.downloads.includes(STATE.connected.ip + ':' + f.name);
+    addLine(`  ${downloaded ? '[green]' : ''}${f.name.padEnd(25)} ${f.size}${downloaded ? ' [DOWNLOADED][/green]' : ''}`);
+  });
+  addLine('');
+  addTrace(2);
+}
+
+function cmdCat(args) {
+  if (!STATE.connected) {
+    addLine('[red]Not connected to any system.[/red]');
+    return;
+  }
+  if (args.length === 0) {
+    addLine('[red]Usage: cat <filename>[/red]');
+    return;
+  }
+  if (!STATE.hackedSystems.includes(STATE.connected.ip)) {
+    addLine('[red]Access denied. Exploit the system first.[/red]');
+    return;
+  }
+  const fname = args.join(' ');
+  const file = STATE.connected.files.find(f => f.name === fname);
+  if (!file) {
+    addLine(`[red]File not found: ${fname}[/red]`);
+    return;
+  }
+  addLine(`[cyan]--- ${fname} ---[/cyan]`);
+  if (file.content) {
+    addLine(file.content);
+  } else {
+    addLine(`[dim][Binary file - ${file.size} - cannot display contents][/dim]`);
+  }
+  addLine(`[cyan]--- END ---[/cyan]`);
+  addTrace(3);
+  // Check file reveals
+  checkFileReveals(file);
+}
+
+function cmdRm(args) {
+  if (!STATE.connected) {
+    addLine('[red]Not connected to any system.[/red]');
+    return;
+  }
+  if (args.length === 0) {
+    addLine('[red]Usage: rm <filename>[/red]');
+    return;
+  }
+  if (!STATE.hackedSystems.includes(STATE.connected.ip)) {
+    addLine('[red]Access denied. Exploit the system first.[/red]');
+    return;
+  }
+  const fname = args.join(' ');
+  addLine(`[yellow]Deleted: ${fname}[/yellow]`);
+  addLine('[dim]Covering tracks...[/dim]');
+  // Reduce trace a bit
+  STATE.trace = Math.max(STATE.trace - 5, 0);
+  updateTraceBar();
+}
+
+function cmdDisconnect() {
+  if (!STATE.connected) {
+    addLine('[yellow]Not connected to any system.[/yellow]');
+    return;
+  }
+  const name = STATE.connected.name;
+  addHackLogEntry('disconnect', STATE.connected.ip, `Disconnected from ${name}`);
+  addLine(`[cyan]Disconnecting from ${name}...[/cyan]`);
+  addLine('[green]Connection closed. Traces wiped.[/green]');
+  doDisconnect();
+}
+
+function cmdStatus() {
+  addLine('[cyan][bold]═══════════════════════════════════════[/bold][/cyan]');
+  addLine('[cyan][bold]           HACKER STATUS               [/bold][/cyan]');
+  addLine('[cyan][bold]═══════════════════════════════════════[/bold][/cyan]');
+  addLine('');
+  addLine(`  [yellow]WLC Balance:[/yellow]  ${STATE.wlc.toFixed(2)} WLC`);
+  addLine(`  [cyan]Reputation:[/cyan]   ${STATE.rep} / 9999`);
+  addLine(`  [purple]Group:[/purple]        ${STATE.group ? GROUPS.find(g => g.id === STATE.group).name : 'None'}`);
+  addLine(`  [green]Systems Hacked:[/green] ${STATE.hackedSystems.length} / ${SYSTEMS.length}`);
+  addLine(`  [green]Missions Done:[/green]  ${STATE.completedMissions.length} / ${MISSIONS.length}`);
+  addLine(`  [green]Files Downloaded:[/green] ${STATE.downloads.length}`);
+  addLine(`  [green]Upgrades:[/green]      ${STATE.ownedUpgrades.length} / ${SHOP_ITEMS.length}`);
+  if (STATE.activeMission) {
+    const m = MISSIONS.find(mi => mi.id === STATE.activeMission);
+    addLine(`  [yellow]Active Mission:[/yellow] ${m.title}`);
+  }
+  addLine('');
+}
+
+function cmdRig() {
+  const bonuses = getBonuses();
+  addLine('[cyan][bold]═══════════════════════════════════════[/bold][/cyan]');
+  addLine('[cyan][bold]           HARDWARE RIG                [/bold][/cyan]');
+  addLine('[cyan][bold]═══════════════════════════════════════[/bold][/cyan]');
+  addLine('');
+  addLine('[yellow]INSTALLED HARDWARE:[/yellow]');
+  if (STATE.ownedUpgrades.length === 0) {
+    addLine('  [dim]No upgrades installed. Visit the shop.[/dim]');
+  } else {
+    STATE.ownedUpgrades.forEach(uid => {
+      const item = SHOP_ITEMS.find(i => i.id === uid);
+      if (item) addLine(`  [green]${item.name}[/green] [dim]— ${item.effect}[/dim]`);
+    });
+  }
+  addLine('');
+  addLine('[yellow]ACTIVE BONUSES:[/yellow]');
+  addLine(`  Crack Time Bonus:   +${bonuses.crackTime.toFixed(1)}s`);
+  addLine(`  Download Speed:     +${(bonuses.dlSpeed * 100).toFixed(0)}%`);
+  addLine(`  Trace Reduction:    -${(bonuses.traceReduction * 100).toFixed(0)}%`);
+  addLine(`  Catch Protection:   -${(bonuses.catchProtect * 100).toFixed(0)}%`);
+  addLine(`  Scan Vulns:         ${bonuses.scanVulns ? '[green]YES[/green]' : '[red]NO[/red]'}`);
+  addLine(`  Auto-Crack:         ${bonuses.autoCrack > 0 ? '[green]< Security ' + bonuses.autoCrack + '[/green]' : '[red]NO[/red]'}`);
+  addLine(`  Zero-Day Access:    ${bonuses.zeroDay ? '[green]YES[/green]' : '[red]NO[/red]'}`);
+  addLine('');
+}
+
+function cmdBank() {
+  addLine('[yellow][bold]═══════════════════════════════════════[/bold][/yellow]');
+  addLine('[yellow][bold]          BITCOIN WALLET               [/bold][/yellow]');
+  addLine('[yellow][bold]═══════════════════════════════════════[/bold][/yellow]');
+  addLine('');
+  addLine(`  [yellow]Balance: ${STATE.wlc.toFixed(2)} WLC[/yellow]`);
+  addLine('');
+  addLine('[dim]TRANSACTION HISTORY:[/dim]');
+  if (STATE.transactions.length === 0) {
+    addLine('  [dim]No transactions yet.[/dim]');
+  } else {
+    const recent = STATE.transactions.slice(-15).reverse();
+    recent.forEach(t => {
+      const color = t.amount >= 0 ? 'green' : 'red';
+      addLine(`  [${color}]${t.amount >= 0 ? '+' : ''}${t.amount.toFixed(2)} WLC[/${color}] [dim]${t.desc} (${t.time})[/dim]`);
+    });
+  }
+  addLine('');
+}
+
+function cmdWhoami() {
+  const rank = STATE.rep < 50 ? 'Newbie' : STATE.rep < 150 ? 'Script Kiddie' : STATE.rep < 300 ? 'Hacker' : STATE.rep < 500 ? 'Elite Hacker' : STATE.rep < 1000 ? 'Black Hat' : 'Legendary';
+  addLine('[green][bold]═══════════════════════════════════════[/bold][/green]');
+  addLine('[green][bold]          HACKER PROFILE               [/bold][/green]');
+  addLine('[green][bold]═══════════════════════════════════════[/bold][/green]');
+  addLine('');
+  addLine(`  Handle:     root`);
+  addLine(`  Rank:       [cyan]${rank}[/cyan]`);
+  addLine(`  Rep:        ${STATE.rep}`);
+  addLine(`  WLC:        ${STATE.wlc.toFixed(2)}`);
+  addLine(`  Group:      ${STATE.group ? GROUPS.find(g => g.id === STATE.group).name : 'None'}`);
+  addLine(`  Hacks:      ${STATE.hackedSystems.length}`);
+  addLine(`  Missions:   ${STATE.completedMissions.length}/${MISSIONS.length}`);
+  addLine(`  VPN:        ${STATE.vpnActive ? '[green]ACTIVE[/green]' : '[red]INACTIVE[/red]'}`);
+  addLine(`  God Mode:   ${STATE.godMode ? '[yellow]ACTIVE[/yellow]' : 'OFF'}`);
+  addLine('');
+}
+
+function cmdSudo(args) {
+  if (args.join(' ') === 'admin') {
+    showAdminPanel();
+  } else if (args[0] === 'give' && args[1] === 'wlc') {
+    const amt = parseFloat(args[2]) || 100;
+    STATE.wlc += amt;
+    addTransaction(amt, 'Admin: WLC grant');
+    addLine(`[green][ADMIN] +${amt} WLC added![/green]`);
+    updateBar();
+  } else if (args[0] === 'give' && args[1] === 'rep') {
+    const amt = parseInt(args[2]) || 100;
+    STATE.rep += amt;
+    addLine(`[green][ADMIN] +${amt} REP added![/green]`);
+    updateBar();
+  } else if (args[0] === 'maxrep') {
+    STATE.rep = 9999;
+    addLine('[green][ADMIN] REP set to 9999![/green]');
+    updateBar();
+  } else if (args.join(' ') === 'unlock all') {
+    SYSTEMS.forEach(s => {
+      if (!STATE.discoveredSystems.includes(s.ip)) STATE.discoveredSystems.push(s.ip);
+    });
+    addLine('[green][ADMIN] All systems discovered![/green]');
+    updateBar();
+  } else if (args[0] === 'godmode') {
+    STATE.godMode = !STATE.godMode;
+    addLine(`[yellow][ADMIN] God Mode: ${STATE.godMode ? 'ENABLED' : 'DISABLED'}[/yellow]`);
+    if (STATE.godMode && STATE.connected) {
+      STATE.traceMax = 999999;
+    }
+  } else if (args.join(' ') === 'complete all') {
+    MISSIONS.forEach(m => {
+      if (!STATE.completedMissions.includes(m.id)) {
+        STATE.completedMissions.push(m.id);
+        STATE.wlc += m.reward;
+        STATE.rep += m.repReward;
+        addTransaction(m.reward, 'Admin: ' + m.title);
+      }
+    });
+    STATE.activeMission = null;
+    addLine('[green][ADMIN] All missions completed![/green]');
+    updateBar();
+  } else if (args[0] === 'reset') {
+    localStorage.removeItem('blackhat_save');
+    localStorage.removeItem('blackhat_tutorial_done');
+    addLine('[red]Game reset. Reloading...[/red]');
+    setTimeout(() => location.reload(), 1000);
+  } else {
+    addLine('[red]Unknown admin command. Type "sudo admin" for help.[/red]');
+  }
+}
+
+function showAdminPanel() {
+  addLine('');
+  addLine('[red][bold]═══════════════════════════════════════[/bold][/red]');
+  addLine('[red][bold]            ADMIN PANEL                [/bold][/red]');
+  addLine('[red][bold]═══════════════════════════════════════[/bold][/red]');
+  addLine('');
+  addLine('  [yellow]admin 1[/yellow]  Give 100 WLC');
+  addLine('  [yellow]admin 2[/yellow]  Give 1000 WLC');
+  addLine('  [yellow]admin 3[/yellow]  Max Reputation (9999)');
+  addLine('  [yellow]admin 4[/yellow]  Unlock All Systems');
+  addLine('  [yellow]admin 5[/yellow]  Unlock All Groups');
+  addLine('  [yellow]admin 6[/yellow]  God Mode (no trace)');
+  addLine('  [yellow]admin 7[/yellow]  Complete All Missions');
+  addLine('  [yellow]admin 8[/yellow]  Give All Upgrades');
+  addLine('  [yellow]admin 9[/yellow]  Reset Game');
+  addLine('');
+  addLine('[dim]Type "admin #" to use (e.g. admin 1)[/dim]');
+}
+
+async function handleAdminInput(input) {
+  const choice = input.trim();
+  switch(choice) {
+    case '1':
+      STATE.wlc += 100;
+      addTransaction(100, 'Admin: WLC grant');
+      addLine('[green][ADMIN] 100 WLC added![/green]');
+      updateBar();
+      break;
+    case '2':
+      STATE.wlc += 1000;
+      addTransaction(1000, 'Admin: WLC grant');
+      addLine('[green][ADMIN] 1000 WLC added![/green]');
+      updateBar();
+      break;
+    case '3':
+      STATE.rep = 9999;
+      addLine('[green][ADMIN] Reputation set to 9999![/green]');
+      updateBar();
+      break;
+    case '4':
+      SYSTEMS.forEach(s => {
+        if (!STATE.discoveredSystems.includes(s.ip)) STATE.discoveredSystems.push(s.ip);
+      });
+      addLine('[green][ADMIN] All systems unlocked![/green]');
+      updateBar();
+      break;
+    case '5':
+      // Unlock all groups by setting rep/wlc high enough then joining each
+      GROUPS.forEach(g => {
+        if (STATE.group !== g.id) {
+          STATE.group = g.id;
+        }
+      });
+      // Set to the best group
+      STATE.group = 'zero_day_elite';
+      addLine('[green][ADMIN] All groups unlocked! Set to Zero Day Elite.[/green]');
+      updateBar();
+      break;
+    case '6':
+      STATE.godMode = !STATE.godMode;
+      if (STATE.godMode && STATE.connected) {
+        STATE.traceMax = 999999;
+      }
+      if (STATE.godMode && STATE.traceInterval) {
+        clearInterval(STATE.traceInterval);
+        STATE.traceInterval = null;
+        STATE.trace = 0;
+        updateTraceBar();
+      }
+      addLine(`[yellow][ADMIN] God Mode: ${STATE.godMode ? 'ENABLED - Trace disabled!' : 'DISABLED'}[/yellow]`);
+      break;
+    case '7':
+      MISSIONS.forEach(m => {
+        if (!STATE.completedMissions.includes(m.id)) {
+          STATE.completedMissions.push(m.id);
+          STATE.wlc += m.reward;
+          STATE.rep += m.repReward;
+          addTransaction(m.reward, 'Admin: ' + m.title);
+        }
+      });
+      STATE.activeMission = null;
+      addLine('[green][ADMIN] All missions completed![/green]');
+      updateBar();
+      break;
+    case '8':
+      SHOP_ITEMS.forEach(item => {
+        if (!STATE.ownedUpgrades.includes(item.id)) {
+          STATE.ownedUpgrades.push(item.id);
+        }
+      });
+      addLine('[green][ADMIN] All upgrades acquired![/green]');
+      updateBar();
+      break;
+    case '9':
+      localStorage.removeItem('blackhat_save');
+      localStorage.removeItem('blackhat_tutorial_done');
+      addLine('[red][ADMIN] Game reset. Reloading...[/red]');
+      setTimeout(() => location.reload(), 1000);
+      return;
+    default:
+      addLine('[red]Invalid option. Use admin 1-9.[/red]');
+      return;
+  }
+}
+
+// ===== IRC CHAT SYSTEM =====
+const IRC_CHANNELS = {
+  '#general': {unlockRep: 0, topic: 'General hacker chat'},
+  '#exploits': {unlockRep: 50, topic: 'Exploit discussion and sharing'},
+  '#marketplace': {unlockRep: 200, topic: 'Buy, sell, trade'},
+  '#elite': {unlockRep: 500, topic: 'Elite hackers only'},
+};
+
+const IRC_NPCS = [
+  {nick:'n00bslay3r', personality:'eager newbie', channel:'#general'},
+  {nick:'darkc0de', personality:'mysterious veteran', channel:'#general'},
+  {nick:'null_ptr', personality:'sarcastic programmer', channel:'#general'},
+  {nick:'b1nary_gh0st', personality:'paranoid hacker', channel:'#exploits'},
+  {nick:'xpl0it_queen', personality:'skilled exploit dev', channel:'#exploits'},
+  {nick:'z3r0_day', personality:'elite researcher', channel:'#exploits'},
+  {nick:'silk_trader', personality:'shady merchant', channel:'#marketplace'},
+  {nick:'crypt0_m1ner', personality:'crypto obsessed', channel:'#marketplace'},
+  {nick:'th3_w4tcher', personality:'all-knowing lurker', channel:'#elite'},
+  {nick:'r00t_g0d', personality:'legendary hacker', channel:'#elite'},
+];
+
+const IRC_MESSAGES = {
+  '#general': [
+    {nick:'n00bslay3r', msg:'anyone know how to hack a wifi router?'},
+    {nick:'darkc0de', msg:'just remember: every system has a weakness. you just need to find it.'},
+    {nick:'null_ptr', msg:'segfault jokes are my core dump of humor'},
+    {nick:'n00bslay3r', msg:'lol just bricked my own computer trying to install kali'},
+    {nick:'darkc0de', msg:'i heard there\'s something interesting at 192.168.1.25... smart devices are easy targets'},
+    {nick:'null_ptr', msg:'pro tip: always disconnect before trace hits 100%. trust me, i learned the hard way.'},
+    {nick:'n00bslay3r', msg:'what\'s a zero day? sounds cool'},
+    {nick:'darkc0de', msg:'it\'s an exploit nobody knows about yet. worth a fortune.'},
+    {nick:'null_ptr', msg:'the real hack was the friends we made along the way'},
+    {nick:'darkc0de', msg:'anyone tried connecting to 10.0.0.5? phone backups are gold mines.'},
+  ],
+  '#exploits': [
+    {nick:'b1nary_gh0st', msg:'new CVE dropped. buffer overflow in financial systems.'},
+    {nick:'xpl0it_queen', msg:'SQL injection still works on half the internet. unbelievable.'},
+    {nick:'z3r0_day', msg:'i found something interesting in the hospital records system. 172.16.1.100.'},
+    {nick:'b1nary_gh0st', msg:'anyone got a working SCADA exploit? asking for a friend...'},
+    {nick:'xpl0it_queen', msg:'check 192.0.0.1 if you want to play with power grids. literally.'},
+    {nick:'z3r0_day', msg:'protip: crack all ports before exploiting. more vectors = more success.'},
+    {nick:'b1nary_gh0st', msg:'the accounting firm at 172.16.3.1 has weak SSH. just saying.'},
+    {nick:'xpl0it_queen', msg:'RDP exploits on retail systems? too easy. try 172.16.2.1.'},
+  ],
+  '#marketplace': [
+    {nick:'silk_trader', msg:'selling fresh credentials. 10 WLC per batch. DM me.'},
+    {nick:'crypt0_m1ner', msg:'WLC to the moon! buy the dip!'},
+    {nick:'silk_trader', msg:'got insider info on the tax authority. 10.0.100.50 is vulnerable.'},
+    {nick:'crypt0_m1ner', msg:'anyone want to split a zero-day bundle? 150 WLC is steep.'},
+    {nick:'silk_trader', msg:'dark market at onion.dark.1 has some interesting vendor lists...'},
+    {nick:'crypt0_m1ner', msg:'just made 50 WLC from the crypto exchange hack. private_keys.enc is the jackpot.'},
+  ],
+  '#elite': [
+    {nick:'th3_w4tcher', msg:'the mainframe exists. 0.0.0.0. no one has breached it... yet.'},
+    {nick:'r00t_g0d', msg:'quantum.ai.0 is running something called QuantumOS. never seen anything like it.'},
+    {nick:'th3_w4tcher', msg:'the satellite uplink at 192.0.1.1 controls half the world\'s communications.'},
+    {nick:'r00t_g0d', msg:'ghost.net.0 — the Shadow Network. the member list reveals... everything.'},
+    {nick:'th3_w4tcher', msg:'if you can reach the nuclear facility... 192.0.2.1... that\'s endgame territory.'},
+    {nick:'r00t_g0d', msg:'i heard the AI lab is close to creating actual consciousness. scary stuff.'},
+  ],
+};
+
+let ircTimers = [];
+
+async function cmdIrc(args) {
+  if (args.length === 0) {
+    addLine('[cyan][bold]═══════════════════════════════════════[/bold][/cyan]');
+    addLine('[cyan][bold]          IRC CHAT SYSTEM               [/bold][/cyan]');
+    addLine('[cyan][bold]═══════════════════════════════════════[/bold][/cyan]');
+    addLine('');
+    addLine('[yellow]Commands:[/yellow]');
+    addLine('  [green]irc join <#channel>[/green]  Join a channel');
+    addLine('  [green]irc leave[/green]            Leave current channel');
+    addLine('  [green]irc list[/green]             List available channels');
+    addLine('  [green]irc send <message>[/green]   Send a message');
+    addLine('  [green]irc who[/green]              Show who\'s online');
+    addLine('');
+    if (STATE.ircChannel) {
+      addLine(`[dim]Currently in: ${STATE.ircChannel}[/dim]`);
+    } else {
+      addLine('[dim]Not in any channel. Use "irc join #general" to start.[/dim]');
+    }
+    addLine('');
+    return;
+  }
+
+  const sub = args[0].toLowerCase();
+
+  if (sub === 'list') {
+    addLine('[cyan]Available IRC Channels:[/cyan]');
+    addLine('');
+    Object.entries(IRC_CHANNELS).forEach(([name, ch]) => {
+      const locked = STATE.rep < ch.unlockRep;
+      addLine(`  ${locked ? '[red][LOCKED][/red]' : '[green][OPEN][/green]'}  [yellow]${name}[/yellow]  ${locked ? '(Requires ' + ch.unlockRep + ' REP)' : ch.topic}`);
+    });
+    addLine('');
+    return;
+  }
+
+  if (sub === 'join') {
+    const channel = args[1];
+    if (!channel || !IRC_CHANNELS[channel]) {
+      addLine('[red]Usage: irc join <#channel>[/red]');
+      addLine('[dim]Channels: ' + Object.keys(IRC_CHANNELS).join(', ') + '[/dim]');
+      return;
+    }
+    const ch = IRC_CHANNELS[channel];
+    if (STATE.rep < ch.unlockRep) {
+      addLine(`[red]Channel ${channel} requires ${ch.unlockRep} REP to join.[/red]`);
+      return;
+    }
+    STATE.ircChannel = channel;
+    STATE.ircMode = true;
+    addLine('');
+    addLine(`[cyan]*** Now talking in ${channel} ***[/cyan]`);
+    addLine(`[cyan]*** Topic: ${ch.topic} ***[/cyan]`);
+    addLine(`[dim]Type "irc send <message>" to chat. "irc leave" to exit.[/dim]`);
+    addLine('');
+    addHackLogEntry('irc', channel, 'Joined IRC channel');
+    // Start NPC chat simulation
+    startIrcSimulation(channel);
+    return;
+  }
+
+  if (sub === 'leave') {
+    if (!STATE.ircChannel) {
+      addLine('[yellow]Not in any channel.[/yellow]');
+      return;
+    }
+    const ch = STATE.ircChannel;
+    STATE.ircChannel = null;
+    STATE.ircMode = false;
+    stopIrcSimulation();
+    addLine(`[cyan]*** Left ${ch} ***[/cyan]`);
+    return;
+  }
+
+  if (sub === 'send') {
+    if (!STATE.ircChannel) {
+      addLine('[red]Not in any channel. Use "irc join #general" first.[/red]');
+      return;
+    }
+    const message = args.slice(1).join(' ');
+    if (!message) {
+      addLine('[red]Usage: irc send <message>[/red]');
+      return;
+    }
+    const time = new Date().toLocaleTimeString('en-US', {hour12:false, hour:'2-digit', minute:'2-digit'});
+    addLine(`[dim][${time}][/dim] [green]<you>[/green] ${message}`);
+    // NPCs might respond
+    setTimeout(() => {
+      const msgs = IRC_MESSAGES[STATE.ircChannel];
+      if (msgs && Math.random() > 0.4) {
+        const resp = msgs[Math.floor(Math.random() * msgs.length)];
+        const t = new Date().toLocaleTimeString('en-US', {hour12:false, hour:'2-digit', minute:'2-digit'});
+        addLine(`[dim][${t}][/dim] [cyan]<${resp.nick}>[/cyan] ${resp.msg}`);
+        // Check for IP reveals
+        checkIrcIpReveals(resp.msg);
+      }
+    }, 1500 + Math.random() * 3000);
+    return;
+  }
+
+  if (sub === 'who') {
+    if (!STATE.ircChannel) {
+      addLine('[red]Not in any channel.[/red]');
+      return;
+    }
+    addLine(`[cyan]Users in ${STATE.ircChannel}:[/cyan]`);
+    const channelNpcs = IRC_NPCS.filter(n => n.channel === STATE.ircChannel);
+    addLine(`  [green]you[/green] [dim](that\'s you)[/dim]`);
+    channelNpcs.forEach(n => {
+      addLine(`  [cyan]${n.nick}[/cyan] [dim](${n.personality})[/dim]`);
+    });
+    // Show rivals if applicable
+    STATE.rivalData.rivals.forEach(r => {
+      if (Math.random() > 0.5) addLine(`  [red]${r.name}[/red] [dim](rival)[/dim]`);
+    });
+    addLine('');
+    return;
+  }
+
+  addLine('[red]Unknown IRC command. Use "irc" for help.[/red]');
+}
+
+function startIrcSimulation(channel) {
+  stopIrcSimulation();
+  const msgs = IRC_MESSAGES[channel];
+  if (!msgs) return;
+
+  function postRandomMessage() {
+    if (STATE.ircChannel !== channel) return;
+    const msg = msgs[Math.floor(Math.random() * msgs.length)];
+    const time = new Date().toLocaleTimeString('en-US', {hour12:false, hour:'2-digit', minute:'2-digit'});
+    addLine(`[dim][${time}][/dim] [cyan]<${msg.nick}>[/cyan] ${msg.msg}`);
+    checkIrcIpReveals(msg.msg);
+    // Schedule next message
+    const timer = setTimeout(postRandomMessage, 8000 + Math.random() * 20000);
+    ircTimers.push(timer);
+  }
+
+  // First message after a short delay
+  const timer = setTimeout(postRandomMessage, 3000 + Math.random() * 5000);
+  ircTimers.push(timer);
+}
+
+function stopIrcSimulation() {
+  ircTimers.forEach(t => clearTimeout(t));
+  ircTimers = [];
+}
+
+function checkIrcIpReveals(msg) {
+  // Check if message contains an IP that the player hasn't discovered
+  const ipPattern = /\b(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})\b/g;
+  let match;
+  while ((match = ipPattern.exec(msg)) !== null) {
+    const ip = match[1];
+    const sys = SYSTEMS.find(s => s.ip === ip);
+    if (sys && !STATE.discoveredSystems.includes(ip)) {
+      STATE.discoveredSystems.push(ip);
+      setTimeout(() => {
+        addLine(`[yellow][INTEL][/yellow] [green]New system discovered from IRC: ${ip} (${sys.name})[/green]`);
+      }, 500);
+      updateBar();
+    }
+  }
+}
+
+// ===== RIVAL HACKERS =====
+function cmdRivals(args) {
+  addLine('[red][bold]═══════════════════════════════════════[/bold][/red]');
+  addLine('[red][bold]          RIVAL HACKERS                 [/bold][/red]');
+  addLine('[red][bold]═══════════════════════════════════════[/bold][/red]');
+  addLine('');
+  STATE.rivalData.rivals.forEach(r => {
+    const status = r.rep > STATE.rep ? '[red]AHEAD OF YOU[/red]' : r.rep === STATE.rep ? '[yellow]TIED[/yellow]' : '[green]BEHIND YOU[/green]';
+    const cooldown = r.hackedAt && (Date.now() - r.hackedAt < 120000);
+    addLine(`  [cyan]${r.name}[/cyan]${cooldown ? ' [dim](defenses up)[/dim]' : ''}`);
+    addLine(`    Skill: ${'★'.repeat(r.skill)}${'☆'.repeat(10 - r.skill)}`);
+    addLine(`    Focus: [yellow]${r.prefCategory.toUpperCase()}[/yellow]`);
+    addLine(`    Rep:   ${r.rep} ${status}`);
+    addLine('');
+  });
+  addLine('[dim]Rivals compete for the same targets. Use "hack <name>" to attack a rival.[/dim]');
+  addLine('');
+}
+
+async function cmdHackRival(args) {
+  if (args.length === 0) {
+    addLine('[red]Usage: hack <rival_name>[/red]');
+    addLine('[dim]Use "rivals" to see available targets.[/dim]');
+    return;
+  }
+  const name = args.join(' ').toLowerCase();
+  const rival = STATE.rivalData.rivals.find(r => r.name.toLowerCase() === name);
+  if (!rival) {
+    addLine(`[red]Unknown rival: ${args.join(' ')}[/red]`);
+    addLine('[dim]Known rivals: ' + STATE.rivalData.rivals.map(r => r.name).join(', ') + '[/dim]');
+    return;
+  }
+
+  // Cooldown check
+  if (rival.hackedAt && Date.now() - rival.hackedAt < 120000) {
+    const remaining = Math.ceil((120000 - (Date.now() - rival.hackedAt)) / 1000);
+    addLine(`[red]${rival.name}'s defenses are still up. Try again in ${remaining}s.[/red]`);
+    return;
+  }
+
+  // Hacking sequence
+  addLine('');
+  addLine(`[cyan]Initiating attack on ${rival.name}...[/cyan]`);
+  await sleep(800);
+  addLine(`[cyan]Locating ${rival.name}'s system...[/cyan]`);
+  await sleep(600);
+  addLine(`[cyan]Bypassing firewall...[/cyan]`);
+  await sleep(700);
+
+  // Success chance based on your rep vs theirs and their skill
+  const yourPower = STATE.rep + (STATE.ownedUpgrades.length * 20);
+  const theirPower = rival.rep + (rival.skill * 50);
+  let successChance = 0.5 + (yourPower - theirPower) / (theirPower + yourPower + 1) * 0.4;
+  successChance = Math.max(0.15, Math.min(0.85, successChance));
+
+  // VPN bonus
+  if (STATE.vpnActive) successChance += 0.1;
+  // Zero-day bonus
+  const bonuses = getBonuses();
+  if (bonuses.zeroDay) successChance += 0.1;
+  successChance = Math.min(0.95, successChance);
+
+  if (Math.random() < successChance) {
+    // Success — pick a random outcome
+    const outcomes = ['steal_rep', 'steal_wlc', 'sabotage', 'expose', 'steal_data'];
+    const outcome = outcomes[Math.floor(Math.random() * outcomes.length)];
+    rival.hackedAt = Date.now();
+
+    addLine('[green][bold]ACCESS GRANTED![/bold][/green]');
+    await sleep(400);
+
+    switch(outcome) {
+      case 'steal_rep': {
+        const stolen = Math.min(Math.floor(rival.rep * 0.2), Math.floor(rival.skill * 15));
+        const amount = Math.max(stolen, 5);
+        rival.rep = Math.max(0, rival.rep - amount);
+        STATE.rep += amount;
+        addLine(`[green]Siphoned ${rival.name}'s reputation data![/green]`);
+        addLine(`[yellow]+${amount} REP stolen from ${rival.name}![/yellow]`);
+        addHackLogEntry('hack_rival', rival.name, `Stole ${amount} REP`);
+        break;
+      }
+      case 'steal_wlc': {
+        const amount = Math.max(Math.floor(rival.skill * 3 + Math.random() * 10), 2);
+        STATE.wlc += amount;
+        addTransaction(amount, 'Hacked rival: ' + rival.name);
+        addLine(`[green]Drained ${rival.name}'s wallet![/green]`);
+        addLine(`[yellow]+${amount.toFixed(2)} WLC stolen![/yellow]`);
+        addHackLogEntry('hack_rival', rival.name, `Stole ${amount} WLC`);
+        break;
+      }
+      case 'sabotage': {
+        const repLoss = Math.min(Math.floor(rival.rep * 0.3), Math.floor(rival.skill * 20));
+        const amount = Math.max(repLoss, 8);
+        rival.rep = Math.max(0, rival.rep - amount);
+        rival.skill = Math.max(1, rival.skill - 1);
+        addLine(`[green]Planted a virus on ${rival.name}'s rig![/green]`);
+        addLine(`[yellow]${rival.name} lost ${amount} REP and their rig was downgraded![/yellow]`);
+        addHackLogEntry('hack_rival', rival.name, `Sabotaged - lost ${amount} REP, skill reduced`);
+        // Rival gets mad
+        setTimeout(() => {
+          sendRivalEmail(rival, `You think crashing my rig is funny? I'll destroy everything you've built. This is WAR.`);
+        }, 3000);
+        break;
+      }
+      case 'expose': {
+        const repLoss = Math.min(Math.floor(rival.rep * 0.25), Math.floor(rival.skill * 18));
+        const amount = Math.max(repLoss, 6);
+        rival.rep = Math.max(0, rival.rep - amount);
+        STATE.rep += Math.floor(amount * 0.5);
+        addLine(`[green]Leaked ${rival.name}'s identity to the forums![/green]`);
+        addLine(`[yellow]${rival.name} lost ${amount} REP. You gained ${Math.floor(amount * 0.5)} REP for the exposure![/yellow]`);
+        addHackLogEntry('hack_rival', rival.name, `Exposed - they lost ${amount} REP`);
+        break;
+      }
+      case 'steal_data': {
+        // Discover a system from their preferred category
+        const catSystems = SYSTEMS.filter(s => s.category === rival.prefCategory && !STATE.discoveredSystems.includes(s.ip));
+        if (catSystems.length > 0) {
+          const discovered = catSystems[Math.floor(Math.random() * catSystems.length)];
+          STATE.discoveredSystems.push(discovered.ip);
+          addLine(`[green]Stole ${rival.name}'s target list![/green]`);
+          addLine(`[yellow][INTEL] New system discovered: ${discovered.ip} (${discovered.name})[/yellow]`);
+          addHackLogEntry('hack_rival', rival.name, `Stole intel: ${discovered.ip}`);
+        } else {
+          // Fallback to WLC
+          const amount = Math.floor(rival.skill * 5 + Math.random() * 15);
+          STATE.wlc += amount;
+          addTransaction(amount, 'Hacked rival: ' + rival.name);
+          addLine(`[green]Raided ${rival.name}'s data cache![/green]`);
+          addLine(`[yellow]+${amount.toFixed(2)} WLC from sold data![/yellow]`);
+          addHackLogEntry('hack_rival', rival.name, `Stole data worth ${amount} WLC`);
+        }
+        break;
+      }
+    }
+    addLine('');
+    // IRC taunt
+    if (STATE.ircChannel) {
+      setTimeout(() => {
+        const time = new Date().toLocaleTimeString('en-US', {hour12:false, hour:'2-digit', minute:'2-digit'});
+        addLine(`[dim][${time}][/dim] [red]<${rival.name}>[/red] WHO JUST HACKED ME?! I will find you...`);
+      }, 2000 + Math.random() * 3000);
+    }
+  } else {
+    // Failed
+    addLine('[red][bold]ATTACK BLOCKED![/bold][/red]');
+    await sleep(300);
+    rival.hackedAt = Date.now(); // Cooldown even on fail
+
+    // Counter-attack chance
+    if (Math.random() < rival.skill * 0.08) {
+      const repLoss = Math.floor(rival.skill * 3);
+      const wlcLoss = Math.floor(rival.skill * 2);
+      STATE.rep = Math.max(0, STATE.rep - repLoss);
+      STATE.wlc = Math.max(0, STATE.wlc - wlcLoss);
+      addTransaction(-wlcLoss, 'Counter-hacked by ' + rival.name);
+      addLine(`[red]${rival.name} traced your attack and counter-hacked you![/red]`);
+      addLine(`[red]-${repLoss} REP | -${wlcLoss.toFixed(2)} WLC[/red]`);
+      addHackLogEntry('hack_rival_fail', rival.name, `Counter-hacked! Lost ${repLoss} REP, ${wlcLoss} WLC`);
+      setTimeout(() => {
+        sendRivalEmail(rival, `Nice try, kid. But I'm ${rival.skill} levels ahead of you. Enjoyed raiding your wallet though. 😂`);
+      }, 2000);
+    } else {
+      addLine(`[red]${rival.name}'s firewall held. Your attack was deflected.[/red]`);
+      addLine('[dim]Try upgrading your rig or gaining more rep to improve your chances.[/dim]');
+      addHackLogEntry('hack_rival_fail', rival.name, 'Attack deflected');
+    }
+    addLine('');
+  }
+  updateBar();
+}
+
+function updateRivals() {
+  const now = Date.now();
+  if (now - STATE.rivalData.lastUpdate < 30000) return; // Update every 30s
+  STATE.rivalData.lastUpdate = now;
+
+  STATE.rivalData.rivals.forEach(r => {
+    // Rivals gain rep over time based on skill
+    const repGain = Math.floor(Math.random() * r.skill * 2);
+    r.rep += repGain;
+
+    // Taunt if ahead
+    if (r.rep > STATE.rep && now - r.lastTaunt > 120000) {
+      r.lastTaunt = now;
+      const taunts = [
+        `Think you can keep up? I just pwned another ${r.prefCategory} system.`,
+        `Your rep is pathetic. Step up your game, script kiddie.`,
+        `I hacked 3 systems while you were reading help files.`,
+        `Still using basic tools? Amateur hour over here.`,
+        `The leaderboard doesn't lie. I'm #1 and you know it.`,
+      ];
+      const taunt = taunts[Math.floor(Math.random() * taunts.length)];
+      // Send as IRC message if in channel
+      if (STATE.ircChannel) {
+        const time = new Date().toLocaleTimeString('en-US', {hour12:false, hour:'2-digit', minute:'2-digit'});
+        addLine(`[dim][${time}][/dim] [red]<${r.name}>[/red] ${taunt}`);
+      }
+      // Send rival taunt email
+      if (Math.random() > 0.6) {
+        sendRivalEmail(r, taunt);
+      }
+    }
+  });
+}
+
+function sendRivalEmail(rival, taunt) {
+  const email = {
+    id: 100 + Math.floor(Math.random() * 9000),
+    from: `${rival.name}@darknet.onion`,
+    subject: `Watch your back, hacker`,
+    body: `${taunt}\n\nYou think you're good? I've got ${rival.rep} REP and climbing.\n\nSee you at the top... or not.\n\n-- ${rival.name}`,
+    triggerRep: -1,
+  };
+  ALL_EMAILS.push(email);
+  STATE.emails.push(email.id);
+  setTimeout(() => {
+    addLine(`[cyan][NEW EMAIL][/cyan] From: ${email.from} — "${email.subject}"`);
+  }, 500);
+}
+
+function checkRivalHack(systemIp) {
+  // When player hacks a system, check if a rival got there first
+  let rivalReduction = 0;
+  STATE.rivalData.rivals.forEach(r => {
+    const sys = SYSTEMS.find(s => s.ip === systemIp);
+    if (!sys) return;
+    // Chance based on rival skill and if it's their preferred category
+    let chance = r.skill * 0.03;
+    if (sys.category === r.prefCategory) chance *= 2;
+    if (Math.random() < chance) {
+      addLine(`[red]WARNING: ${r.name} already breached this system! Reward reduced.[/red]`);
+      rivalReduction = 0.3; // 30% reduction
+    }
+  });
+  return rivalReduction;
+}
+
+// ===== FILE DISCOVERY CHAIN =====
+function checkFileReveals(file) {
+  if (!file.reveals) return;
+  file.reveals.forEach(ip => {
+    if (!STATE.discoveredSystems.includes(ip)) {
+      STATE.discoveredSystems.push(ip);
+      const sys = SYSTEMS.find(s => s.ip === ip);
+      const name = sys ? sys.name : 'Unknown';
+      addLine('');
+      addLine(`[yellow][INTEL][/yellow] [green]New system discovered: ${ip} (${name})[/green]`);
+      addHackLogEntry('discovery', ip, `Discovered ${name} from file intel`);
+      updateBar();
+    }
+  });
+}
+
+// ===== EASTER EGGS =====
+function cmdCowsay(args) {
+  const text = args.join(' ') || 'Moo!';
+  const border = '-'.repeat(text.length + 2);
+  addLine(` ${border}`);
+  addLine(`< ${text} >`);
+  addLine(` ${border}`);
+  addLine('        \\   ^__^');
+  addLine('         \\  (oo)\\_______');
+  addLine('            (__)\\       )\\/\\');
+  addLine('                ||----w |');
+  addLine('                ||     ||');
+}
+
+async function cmdMatrix() {
+  addLine('[green]Initiating Matrix rain sequence...[/green]');
+  // Create canvas overlay
+  const canvas = document.createElement('canvas');
+  canvas.id = 'matrix-easter-egg';
+  canvas.className = 'active';
+  canvas.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;z-index:9000;background:#000;';
+  document.body.appendChild(canvas);
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const ctx = canvas.getContext('2d');
+  const fontSize = 14;
+  const cols = Math.floor(canvas.width / fontSize);
+  const drops = new Array(cols).fill(1);
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789@#$%^&*()ﾊﾐﾋｰｳｼﾅﾓﾆｻﾜﾂｵﾘｱﾎﾃﾏｹﾒｴｶｷﾑﾕﾗｾﾈｽﾀﾇﾍ';
+
+  let frameCount = 0;
+  const maxFrames = 150; // ~5 seconds at 30fps
+
+  function drawMatrix() {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#00ff41';
+    ctx.font = fontSize + 'px monospace';
+    for (let i = 0; i < drops.length; i++) {
+      const char = chars[Math.floor(Math.random() * chars.length)];
+      ctx.fillStyle = Math.random() > 0.95 ? '#ffffff' : '#00ff41';
+      ctx.fillText(char, i * fontSize, drops[i] * fontSize);
+      if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+      drops[i]++;
+    }
+    frameCount++;
+    if (frameCount < maxFrames) {
+      requestAnimationFrame(drawMatrix);
+    } else {
+      canvas.remove();
+      addLine('[green]Matrix rain sequence complete. You are The One.[/green]');
+    }
+  }
+  drawMatrix();
+  await sleep(5000);
+}
+
+async function cmdFakeRmRf() {
+  addLine('[red]rm: removing everything...[/red]');
+  await sleep(300);
+  addLine('[red]Deleting /home...[/red]');
+  await sleep(200);
+  addLine('[red]Deleting /etc...[/red]');
+  await sleep(200);
+  addLine('[red]Deleting /usr...[/red]');
+  await sleep(200);
+  addLine('[red]Deleting /var...[/red]');
+  await sleep(200);
+  addLine('[red]Deleting /boot...[/red]');
+  await sleep(300);
+  addLine('[red][bold]CRITICAL ERROR: KERNEL PANIC[/bold][/red]');
+  await sleep(500);
+  addLine('[red]██████████████████████████████████████████[/red]');
+  addLine('[red]  SYSTEM DESTROYED. ALL DATA LOST.        [/red]');
+  addLine('[red]██████████████████████████████████████████[/red]');
+  await sleep(1500);
+  addLine('');
+  addLine('[green]...just kidding. Nice try though.[/green]');
+  addLine('[dim]This is a simulated terminal. Your files are safe... probably.[/dim]');
+}
+
+async function cmdForkBomb() {
+  addLine('[red]Fork bomb detected![/red]');
+  await sleep(300);
+  addLine('[red]Process count: 2[/red]');
+  await sleep(100);
+  addLine('[red]Process count: 4[/red]');
+  await sleep(100);
+  addLine('[red]Process count: 16[/red]');
+  await sleep(100);
+  addLine('[red]Process count: 256[/red]');
+  await sleep(100);
+  addLine('[red]Process count: 65536[/red]');
+  await sleep(100);
+  addLine('[red][bold]SYSTEM OVERLOAD - OUT OF MEMORY[/bold][/red]');
+  await sleep(200);
+  addLine('[red]████████████████████████████████████[/red]');
+  addLine('[red]   FATAL: Cannot allocate memory     [/red]');
+  addLine('[red]████████████████████████████████████[/red]');
+  await sleep(1500);
+  addLine('');
+  addLine('[green]System recovered. Anti-fork-bomb protection engaged.[/green]');
+  addLine('[dim]Did you really just try a fork bomb on a browser? Bold move.[/dim]');
+}
+
+// ===== HACK LOG / JOURNAL =====
+function addHackLogEntry(actionType, target, details) {
+  const entry = {
+    timestamp: new Date().toISOString(),
+    action: actionType,
+    target: target,
+    details: details,
+  };
+  STATE.hackLog.push(entry);
+  // Keep last 500 entries
+  if (STATE.hackLog.length > 500) STATE.hackLog.shift();
+}
+
+function cmdLog(args) {
+  const sub = args[0] ? args[0].toLowerCase() : '';
+
+  if (sub === 'stats') {
+    cmdLogStats();
+    return;
+  }
+
+  if (sub === 'export') {
+    const text = STATE.hackLog.map(e => {
+      const d = new Date(e.timestamp);
+      return `[${d.toLocaleString()}] ${e.action.toUpperCase()} | ${e.target} | ${e.details}`;
+    }).join('\n');
+    navigator.clipboard.writeText(text).then(() => {
+      addLine('[green]Hack log copied to clipboard![/green]');
+    }).catch(() => {
+      addLine('[red]Failed to copy to clipboard.[/red]');
+    });
+    return;
+  }
+
+  const isFull = sub === 'full';
+  const entries = isFull ? STATE.hackLog : STATE.hackLog.slice(-20);
+
+  addLine('[cyan][bold]═══════════════════════════════════════[/bold][/cyan]');
+  addLine(`[cyan][bold]          HACK LOG ${isFull ? '(FULL)' : '(RECENT)'}[/bold][/cyan]`);
+  addLine('[cyan][bold]═══════════════════════════════════════[/bold][/cyan]');
+  addLine('');
+
+  if (entries.length === 0) {
+    addLine('[dim]No log entries yet. Start hacking![/dim]');
+    addLine('');
+    return;
+  }
+
+  const actionColors = {
+    connect: 'cyan', exploit: 'green', download: 'yellow', caught: 'red',
+    mission: 'green', disconnect: 'dim', discovery: 'yellow', irc: 'blue',
+    purchase: 'yellow', upload: 'orange',
+  };
+
+  entries.forEach(e => {
+    const d = new Date(e.timestamp);
+    const time = d.toLocaleTimeString('en-US', {hour12:false});
+    const date = d.toLocaleDateString('en-US', {month:'short', day:'numeric'});
+    const color = actionColors[e.action] || 'dim';
+    addLine(`  [dim]${date} ${time}[/dim]  [${color}]${e.action.toUpperCase().padEnd(12)}[/${color}]  [yellow]${e.target}[/yellow]`);
+    if (e.details) addLine(`  [dim]                         ${e.details}[/dim]`);
+  });
+
+  addLine('');
+  addLine(`[dim]Total entries: ${STATE.hackLog.length}. Use "log full" for all, "log stats" for statistics, "log export" to copy.[/dim]`);
+  addLine('');
+}
+
+function cmdLogStats() {
+  addLine('[cyan][bold]═══════════════════════════════════════[/bold][/cyan]');
+  addLine('[cyan][bold]          HACK LOG STATISTICS           [/bold][/cyan]');
+  addLine('[cyan][bold]═══════════════════════════════════════[/bold][/cyan]');
+  addLine('');
+
+  const log = STATE.hackLog;
+  const totalHacks = log.filter(e => e.action === 'exploit').length;
+  const totalDownloads = log.filter(e => e.action === 'download').length;
+  const timesCaught = log.filter(e => e.action === 'caught').length;
+  const totalConnections = log.filter(e => e.action === 'connect').length;
+  const discoveries = log.filter(e => e.action === 'discovery').length;
+  const missionsCompleted = log.filter(e => e.action === 'mission').length;
+
+  // Most targeted system
+  const targets = {};
+  log.filter(e => e.action === 'connect').forEach(e => {
+    targets[e.target] = (targets[e.target] || 0) + 1;
+  });
+  const topTarget = Object.entries(targets).sort((a, b) => b[1] - a[1])[0];
+
+  addLine(`  [green]Total Hacks:[/green]          ${totalHacks}`);
+  addLine(`  [green]Total Downloads:[/green]      ${totalDownloads}`);
+  addLine(`  [green]Total Connections:[/green]    ${totalConnections}`);
+  addLine(`  [red]Times Caught:[/red]         ${timesCaught}`);
+  addLine(`  [yellow]Systems Discovered:[/yellow]  ${discoveries}`);
+  addLine(`  [cyan]Missions Completed:[/cyan]  ${missionsCompleted}`);
+  addLine(`  [purple]Success Rate:[/purple]        ${totalConnections > 0 ? ((totalHacks / totalConnections) * 100).toFixed(1) : 0}%`);
+  if (topTarget) {
+    addLine(`  [yellow]Most Targeted:[/yellow]       ${topTarget[0]} (${topTarget[1]}x)`);
+  }
+  addLine(`  [dim]Total Log Entries:[/dim]    ${log.length}`);
+  addLine('');
+}
+
+// ===== TERMINAL THEMES =====
+const THEMES = {
+  classic: {
+    name: 'Classic', desc: 'Default green on black',
+    vars: {'--green':'#00ff41','--green-dim':'#00aa2a','--green-dark':'#004d14','--bg':'#0a0a0a','--bg-secondary':'#0d0d0d','--bg-panel':'#111111','--border':'#1a3a1a','--glow':'0 0 5px #00ff41, 0 0 10px rgba(0, 255, 65, 0.3)','--glow-strong':'0 0 5px #00ff41, 0 0 15px rgba(0, 255, 65, 0.5), 0 0 30px rgba(0, 255, 65, 0.2)'}
+  },
+  amber: {
+    name: 'Amber', desc: 'Amber/orange CRT style',
+    vars: {'--green':'#ffb000','--green-dim':'#cc8800','--green-dark':'#664400','--bg':'#0a0800','--bg-secondary':'#0d0b00','--bg-panel':'#111000','--border':'#3a2a0a','--glow':'0 0 5px #ffb000, 0 0 10px rgba(255, 176, 0, 0.3)','--glow-strong':'0 0 5px #ffb000, 0 0 15px rgba(255, 176, 0, 0.5), 0 0 30px rgba(255, 176, 0, 0.2)'}
+  },
+  blue: {
+    name: 'Blue', desc: 'Blue/ice theme',
+    vars: {'--green':'#4488ff','--green-dim':'#2266cc','--green-dark':'#113366','--bg':'#060810','--bg-secondary':'#080a14','--bg-panel':'#0a0c18','--border':'#1a2a4a','--glow':'0 0 5px #4488ff, 0 0 10px rgba(68, 136, 255, 0.3)','--glow-strong':'0 0 5px #4488ff, 0 0 15px rgba(68, 136, 255, 0.5), 0 0 30px rgba(68, 136, 255, 0.2)'}
+  },
+  red: {
+    name: 'Red', desc: 'Red/danger theme',
+    vars: {'--green':'#ff3333','--green-dim':'#cc2222','--green-dark':'#661111','--bg':'#0a0606','--bg-secondary':'#0d0808','--bg-panel':'#110a0a','--border':'#3a1a1a','--glow':'0 0 5px #ff3333, 0 0 10px rgba(255, 51, 51, 0.3)','--glow-strong':'0 0 5px #ff3333, 0 0 15px rgba(255, 51, 51, 0.5), 0 0 30px rgba(255, 51, 51, 0.2)'}
+  },
+  matrix: {
+    name: 'Matrix', desc: 'Bright green, stronger glow',
+    vars: {'--green':'#00ff00','--green-dim':'#00cc00','--green-dark':'#006600','--bg':'#000000','--bg-secondary':'#001100','--bg-panel':'#001a00','--border':'#003300','--glow':'0 0 8px #00ff00, 0 0 20px rgba(0, 255, 0, 0.5)','--glow-strong':'0 0 10px #00ff00, 0 0 25px rgba(0, 255, 0, 0.7), 0 0 40px rgba(0, 255, 0, 0.3)'}
+  },
+  phantom: {
+    name: 'Phantom', desc: 'Purple/violet theme',
+    vars: {'--green':'#bb66ff','--green-dim':'#8844cc','--green-dark':'#442266','--bg':'#08060a','--bg-secondary':'#0a080d','--bg-panel':'#0e0a14','--border':'#2a1a3a','--glow':'0 0 5px #bb66ff, 0 0 10px rgba(187, 102, 255, 0.3)','--glow-strong':'0 0 5px #bb66ff, 0 0 15px rgba(187, 102, 255, 0.5), 0 0 30px rgba(187, 102, 255, 0.2)'}
+  },
+  ocean: {
+    name: 'Ocean', desc: 'Teal/dark blue background',
+    vars: {'--green':'#00d4aa','--green-dim':'#009977','--green-dark':'#004d3d','--bg':'#060a0e','--bg-secondary':'#080d12','--bg-panel':'#0a1016','--border':'#1a3a3a','--glow':'0 0 5px #00d4aa, 0 0 10px rgba(0, 212, 170, 0.3)','--glow-strong':'0 0 5px #00d4aa, 0 0 15px rgba(0, 212, 170, 0.5), 0 0 30px rgba(0, 212, 170, 0.2)'}
+  },
+};
+
+function cmdTheme(args) {
+  if (args.length === 0) {
+    addLine('[cyan][bold]═══════════════════════════════════════[/bold][/cyan]');
+    addLine('[cyan][bold]          TERMINAL THEMES               [/bold][/cyan]');
+    addLine('[cyan][bold]═══════════════════════════════════════[/bold][/cyan]');
+    addLine('');
+    Object.entries(THEMES).forEach(([id, theme]) => {
+      const active = STATE.theme === id;
+      addLine(`  ${active ? '[green]>[/green]' : ' '} [yellow]${id.padEnd(12)}[/yellow] ${theme.desc} ${active ? '[green][ACTIVE][/green]' : ''}`);
+    });
+    addLine('');
+    addLine('[dim]Usage: theme <name> (e.g., "theme amber")[/dim]');
+    addLine('');
+    return;
+  }
+
+  const themeName = args[0].toLowerCase();
+  const theme = THEMES[themeName];
+  if (!theme) {
+    addLine(`[red]Unknown theme: ${themeName}[/red]`);
+    addLine('[dim]Available: ' + Object.keys(THEMES).join(', ') + '[/dim]');
+    return;
+  }
+
+  applyTheme(themeName);
+  STATE.theme = themeName;
+  addLine(`[green]Theme applied: ${theme.name} — ${theme.desc}[/green]`);
+  saveGame();
+}
+
+function applyTheme(themeName) {
+  const theme = THEMES[themeName];
+  if (!theme) return;
+  Object.entries(theme.vars).forEach(([prop, val]) => {
+    document.documentElement.style.setProperty(prop, val);
+  });
+}
+
+// ===== INTERACTIVE TUTORIAL =====
+const TUTORIAL_STEPS = [
+  {
+    message: "[cyan][bold]Welcome to BLACKHAT OS. Let's learn the basics.[/bold][/cyan]",
+    expectCmd: null,
+    nextDelay: 1000,
+  },
+  {
+    message: "[cyan]First, let's scan a target. Type:[/cyan] [green]scan 192.168.1.10[/green]",
+    expectCmd: 'scan 192.168.1.10',
+  },
+  {
+    message: "[cyan]Good! You found open ports. Now connect to the system. Type:[/cyan] [green]connect 192.168.1.10[/green]",
+    expectCmd: 'connect 192.168.1.10',
+  },
+  {
+    message: "[cyan]You're in! The trace timer is running. Now crack port 80. Type:[/cyan] [green]crack 80[/green]",
+    expectCmd: 'crack 80',
+    simplePuzzle: true,
+  },
+  {
+    message: "[cyan]Port cracked! Now list the files. Type:[/cyan] [green]ls[/green]",
+    expectCmd: 'ls',
+  },
+  {
+    message: "[cyan]Now download the passwords file. Type:[/cyan] [green]download passwords.txt[/green]",
+    expectCmd: 'download passwords.txt',
+  },
+  {
+    message: "[cyan]Cover your tracks! Type:[/cyan] [green]rm logs[/green]",
+    expectCmd: 'rm logs',
+  },
+  {
+    message: "[cyan]Now disconnect before the trace catches you! Type:[/cyan] [green]disconnect[/green]",
+    expectCmd: 'disconnect',
+  },
+  {
+    message: "[green][bold]Mission complete! You earned WLC and reputation.[/bold][/green]",
+    expectCmd: null,
+    nextDelay: 1500,
+  },
+  {
+    message: "[cyan]You're ready. Type [green]'help'[/green] for all commands, [green]'missions'[/green] for jobs, [green]'groups'[/green] to join a hacking group. Good luck, hacker.[/cyan]",
+    expectCmd: null,
+    nextDelay: 0,
+    final: true,
+  },
+];
+
+async function startTutorial() {
+  STATE.tutorialActive = true;
+  STATE.tutorialStep = 0;
+  addLine('');
+  addLine('[yellow][bold]═══════════════════════════════════════[/bold][/yellow]');
+  addLine('[yellow][bold]          INTERACTIVE TUTORIAL          [/bold][/yellow]');
+  addLine('[yellow][bold]═══════════════════════════════════════[/bold][/yellow]');
+  addLine('');
+  await advanceTutorial();
+}
+
+async function advanceTutorial() {
+  if (STATE.tutorialStep >= TUTORIAL_STEPS.length) {
+    STATE.tutorialActive = false;
+    localStorage.setItem('blackhat_tutorial_done', 'true');
+    return;
+  }
+
+  const step = TUTORIAL_STEPS[STATE.tutorialStep];
+  await typeText(step.message, 18);
+
+  if (step.expectCmd === null) {
+    // Auto-advance step
+    STATE.tutorialStep++;
+    if (step.final) {
+      STATE.tutorialActive = false;
+      localStorage.setItem('blackhat_tutorial_done', 'true');
+      addLine('');
+      return;
+    }
+    await sleep(step.nextDelay || 1000);
+    await advanceTutorial();
+  }
+  // Otherwise, wait for the player to type the expected command
+}
+
+async function handleTutorialCommand(raw) {
+  const trimmed = raw.trim().toLowerCase();
+  const step = TUTORIAL_STEPS[STATE.tutorialStep];
+
+  if (!step || !step.expectCmd) return;
+
+  const expected = step.expectCmd.toLowerCase();
+
+  if (trimmed === expected) {
+    // Temporarily disable tutorial to run the actual command
+    STATE.tutorialActive = false;
+
+    // For the crack step, use a simplified easy puzzle
+    if (step.simplePuzzle) {
+      // Make the system security very low for the tutorial crack
+      const sys = SYSTEMS.find(s => s.ip === '192.168.1.10');
+      const origSecurity = sys ? sys.security : 1;
+      if (sys) sys.security = 0; // Make puzzle trivial - auto-crack
+      // Ensure system is exploitable for tutorial
+      const origAutoCrack = null;
+      // Force auto-crack for tutorial
+      const hadAutoCrack = STATE.ownedUpgrades.includes('tool2');
+      if (!hadAutoCrack) STATE.ownedUpgrades.push('tool2');
+      await processCommand(raw.trim());
+      if (!hadAutoCrack) STATE.ownedUpgrades = STATE.ownedUpgrades.filter(u => u !== 'tool2');
+      if (sys) sys.security = origSecurity;
+
+      // Also mark the system as hacked for the tutorial so download works
+      if (!STATE.hackedSystems.includes('192.168.1.10')) {
+        STATE.hackedSystems.push('192.168.1.10');
+        addLine('[green]Exploit successful! System compromised.[/green]');
+        STATE.wlc += 0.5;
+        STATE.rep += 5;
+        addTransaction(0.5, 'Hacked: Home PC');
+        addLine('[yellow]+0.50 WLC[/yellow] | [cyan]+5 REP[/cyan]');
+        updateBar();
+      }
+    } else {
+      await processCommand(raw.trim());
+    }
+
+    STATE.tutorialActive = true;
+    STATE.tutorialStep++;
+    await sleep(800);
+    await advanceTutorial();
+  } else {
+    addLine(`[red]That's not right. Try:[/red] [green]${step.expectCmd}[/green]`);
+  }
+}
+
+// ===== TAB COMPLETION =====
+let tabOptions = [];
+let tabIndex = -1;
+
+function getCompletions(input) {
+  const parts = input.split(/\s+/);
+  const cmd = parts[0].toLowerCase();
+  const arg = parts.length > 1 ? parts.slice(1).join(' ') : '';
+
+  if (parts.length === 1) {
+    return ALL_COMMANDS.filter(c => c.startsWith(cmd));
+  }
+
+  // Argument completion
+  if (cmd === 'scan' || cmd === 'connect') {
+    return STATE.discoveredSystems.filter(ip => ip.startsWith(arg));
+  }
+  if (cmd === 'crack' && STATE.connected) {
+    return STATE.connected.ports.map(String).filter(p => p.startsWith(arg));
+  }
+  if (cmd === 'exploit' && STATE.connected) {
+    return STATE.connected.vulns.filter(v => v.startsWith(arg));
+  }
+  if ((cmd === 'download' || cmd === 'cat' || cmd === 'rm') && STATE.connected) {
+    return STATE.connected.files.map(f => f.name).filter(n => n.startsWith(arg));
+  }
+  if (cmd === 'upload') {
+    return ['virus','backdoor','keylogger','rootkit','ransomware'].filter(t => t.startsWith(arg));
+  }
+  if (cmd === 'irc' || cmd === 'chat') {
+    if (!arg) return ['join','leave','list','send','who'];
+    const sub = parts[1];
+    if (sub === 'join') {
+      const chArg = parts[2] || '';
+      return Object.keys(IRC_CHANNELS).filter(c => c.startsWith(chArg));
+    }
+    return ['join','leave','list','send','who'].filter(s => s.startsWith(arg));
+  }
+  if (cmd === 'theme' || cmd === 'themes') {
+    return Object.keys(THEMES).filter(t => t.startsWith(arg));
+  }
+  if (cmd === 'hack') {
+    return STATE.rivalData.rivals.map(r => r.name).filter(n => n.toLowerCase().startsWith(arg.toLowerCase()));
+  }
+  if (cmd === 'log' || cmd === 'journal') {
+    return ['full','stats','export'].filter(s => s.startsWith(arg));
+  }
+  return [];
+}
+
+// ===== INPUT HANDLING =====
+cmdInput.addEventListener('keydown', async (e) => {
+  const tabEl = $('tab-complete');
+
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const input = cmdInput.value;
+    const completions = getCompletions(input);
+    if (completions.length === 1) {
+      const parts = input.split(/\s+/);
+      if (parts.length <= 1) {
+        cmdInput.value = completions[0] + ' ';
+      } else {
+        cmdInput.value = parts[0] + ' ' + completions[0];
+      }
+      tabEl.classList.remove('active');
+    } else if (completions.length > 1) {
+      tabEl.innerHTML = '';
+      completions.forEach((c, i) => {
+        const div = document.createElement('div');
+        div.className = 'tab-option';
+        div.textContent = c;
+        div.onclick = () => {
+          const parts = input.split(/\s+/);
+          if (parts.length <= 1) {
+            cmdInput.value = c + ' ';
+          } else {
+            cmdInput.value = parts[0] + ' ' + c;
+          }
+          tabEl.classList.remove('active');
+          cmdInput.focus();
+        };
+        tabEl.appendChild(div);
+      });
+      tabEl.classList.add('active');
+    }
+    return;
+  }
+
+  // Hide tab complete on other keys
+  if (e.key !== 'Tab') {
+    tabEl.classList.remove('active');
+  }
+
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    const val = cmdInput.value.trim();
+    if (val) {
+      STATE.commandHistory.push(val);
+      STATE.historyIndex = STATE.commandHistory.length;
+      addLine(`[dim]${promptEl.textContent}[/dim] ${val}`);
+      cmdInput.value = '';
+      await processCommand(val);
+    }
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (STATE.commandHistory.length > 0 && STATE.historyIndex > 0) {
+      STATE.historyIndex--;
+      cmdInput.value = STATE.commandHistory[STATE.historyIndex];
+    }
+  } else if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    if (STATE.historyIndex < STATE.commandHistory.length - 1) {
+      STATE.historyIndex++;
+      cmdInput.value = STATE.commandHistory[STATE.historyIndex];
+    } else {
+      STATE.historyIndex = STATE.commandHistory.length;
+      cmdInput.value = '';
+    }
+  }
+});
+
+// Focus input on click
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.side-panel') && !e.target.closest('#puzzle-overlay') && !e.target.closest('.panel-close')) {
+    cmdInput.focus();
+  }
+});
+
+// ===== SAVE / LOAD =====
+function saveGame() {
+  const data = {
+    wlc: STATE.wlc,
+    rep: STATE.rep,
+    group: STATE.group,
+    hackedSystems: STATE.hackedSystems,
+    discoveredSystems: STATE.discoveredSystems,
+    downloads: STATE.downloads,
+    uploads: STATE.uploads,
+    completedMissions: STATE.completedMissions,
+    activeMission: STATE.activeMission,
+    ownedUpgrades: STATE.ownedUpgrades,
+    emails: STATE.emails,
+    emailRead: STATE.emailRead,
+    transactions: STATE.transactions,
+    godMode: STATE.godMode,
+    hackLog: STATE.hackLog,
+    theme: STATE.theme,
+    rivalData: STATE.rivalData,
+  };
+  try {
+    localStorage.setItem('blackhat_save', JSON.stringify(data));
+  } catch(e) {}
+}
+
+function loadGame() {
+  try {
+    const raw = localStorage.getItem('blackhat_save');
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    Object.keys(data).forEach(k => {
+      if (STATE.hasOwnProperty(k)) STATE[k] = data[k];
+    });
+    // Ensure new properties exist for old saves
+    if (!STATE.hackLog) STATE.hackLog = [];
+    if (!STATE.theme) STATE.theme = 'classic';
+    if (!STATE.rivalData || !STATE.rivalData.rivals) {
+      STATE.rivalData = {
+        rivals: [
+          {name:'Zer0Cool', skill:3, prefCategory:'corporate', rep:0, lastTaunt:0},
+          {name:'AcidBurn', skill:5, prefCategory:'government', rep:0, lastTaunt:0},
+          {name:'CrashOverride', skill:4, prefCategory:'business', rep:0, lastTaunt:0},
+          {name:'Ph4ntom', skill:7, prefCategory:'infrastructure', rep:0, lastTaunt:0},
+        ],
+        lastUpdate: 0,
+      };
+    }
+    return true;
+  } catch(e) {
+    return false;
+  }
+}
+
+// ===== RESTART COMMAND =====
+let restartPending = false;
+async function cmdRestart() {
+  if (!restartPending) {
+    restartPending = true;
+    addLine('[red][bold]⚠ WARNING: This will DELETE all progress and start from scratch![/bold][/red]');
+    addLine('[yellow]Type "yes" to confirm, anything else to cancel.[/yellow]');
+    return;
+  }
+}
+// Hook into processCommand for restart confirmation
+const _origProcess = processCommand;
+processCommand = async function(raw) {
+  if (restartPending) {
+    restartPending = false;
+    if (raw.trim().toLowerCase() === 'yes') {
+      addLine('[red]Wiping all data...[/red]');
+      localStorage.removeItem('blackhat_save');
+      localStorage.removeItem('blackhat_tutorial_done');
+      localStorage.removeItem('blackhat_credentials');
+      addLine('[green]System reset complete. Rebooting...[/green]');
+      setTimeout(() => { location.reload(); }, 1500);
+    } else {
+      addLine('[green]Restart cancelled.[/green]');
+    }
+    return;
+  }
+  await _origProcess(raw);
+};
+
+// ===== LOGIN SYSTEM =====
+const LOGIN_API = 'https://throne-guard-sync.jayhwang0503.workers.dev';
+let cloudUser = null;
+
+function showLoginScreen() {
+  addLine('[cyan]═══════════════════════════════════════[/cyan]');
+  addLine('[cyan]         JH GAMES — LOGIN              [/cyan]');
+  addLine('[cyan]═══════════════════════════════════════[/cyan]');
+  addLine('');
+  addLine('[yellow]Your JH Games account works across all games[/yellow]');
+  addLine('');
+  addLine('Commands:');
+  addLine('  [green]login <username> <pin>[/green]    Log in');
+  addLine('  [green]signup <username> <pin>[/green]   Create account');
+  addLine('  [green]logout[/green]                    Log out');
+  addLine('');
+  if (cloudUser) {
+    addLine('[green]Currently logged in as: ' + cloudUser + '[/green]');
+  } else {
+    addLine('[dim]Not logged in. Playing as guest.[/dim]');
+  }
+  addLine('');
+}
+
+async function doLogin(user, pin) {
+  addLine('[yellow]Connecting to JH Games server...[/yellow]');
+  try {
+    const res = await fetch(LOGIN_API + '/account/login', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ username: user, pin: pin })
+    });
+    const data = await res.json();
+    if (res.ok && !data.error) {
+      cloudUser = user;
+      localStorage.setItem('blackhat_credentials', JSON.stringify({username:user, pin:pin}));
+      addLine('[green]✓ Logged in as ' + user + '![/green]');
+      if (data.saveData) {
+        try {
+          const cloud = typeof data.saveData === 'string' ? JSON.parse(data.saveData) : data.saveData;
+          if (cloud && cloud.wlc !== undefined) {
+            Object.assign(STATE, cloud);
+            addLine('[green]✓ Cloud save loaded![/green]');
+            updateBars();
+          }
+        } catch(e) {}
+      }
+    } else {
+      addLine('[red]✗ ' + (data.error || 'Login failed') + '[/red]');
+    }
+  } catch(e) { addLine('[red]✗ Connection error[/red]'); }
+}
+
+async function doSignup(user, pin) {
+  addLine('[yellow]Creating account...[/yellow]');
+  try {
+    const res = await fetch(LOGIN_API + '/account/signup', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ username: user, pin: pin })
+    });
+    const data = await res.json();
+    if (res.ok && !data.error) {
+      cloudUser = user;
+      localStorage.setItem('blackhat_credentials', JSON.stringify({username:user, pin:pin}));
+      addLine('[green]✓ Account created! Logged in as ' + user + '.[/green]');
+    } else {
+      addLine('[red]✗ ' + (data.error || 'Signup failed') + '[/red]');
+    }
+  } catch(e) { addLine('[red]✗ Connection error[/red]'); }
+}
+
+function doLogout() {
+  cloudUser = null;
+  localStorage.removeItem('blackhat_credentials');
+  addLine('[yellow]Logged out.[/yellow]');
+}
+
+async function cloudSave() {
+  if (!cloudUser) return;
+  const creds = JSON.parse(localStorage.getItem('blackhat_credentials') || '{}');
+  if (!creds.pin) return;
+  try {
+    await fetch(LOGIN_API + '/account/save', {
+      method: 'PUT', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ username: cloudUser, pin: creds.pin, saveData: JSON.stringify(STATE) })
+    });
+  } catch(e) {}
+}
+
+// Login screen handlers
+function hideLoginShowBoot() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('boot-screen').style.display = '';
+  boot();
+}
+
+document.getElementById('btn-login').addEventListener('click', async () => {
+  const user = document.getElementById('login-user').value.trim();
+  const pin = document.getElementById('login-pin').value.trim();
+  const msg = document.getElementById('login-msg');
+  if (!user || !pin) { msg.textContent = 'Enter username and PIN'; return; }
+  msg.textContent = 'Connecting...'; msg.style.color = '#ffb000';
+  try {
+    const res = await fetch(LOGIN_API + '/account/login', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({username:user, pin:pin})
+    });
+    const data = await res.json();
+    if (res.ok && !data.error) {
+      cloudUser = user;
+      localStorage.setItem('blackhat_credentials', JSON.stringify({username:user, pin:pin}));
+      if (data.saveData) {
+        try {
+          const cloud = typeof data.saveData === 'string' ? JSON.parse(data.saveData) : data.saveData;
+          if (cloud && cloud.wlc !== undefined) Object.assign(STATE, cloud);
+        } catch(e) {}
+      }
+      hideLoginShowBoot();
+    } else {
+      msg.textContent = data.error || 'Login failed'; msg.style.color = '#ff3333';
+    }
+  } catch(e) { msg.textContent = 'Connection error'; msg.style.color = '#ff3333'; }
+});
+
+document.getElementById('btn-signup').addEventListener('click', async () => {
+  const user = document.getElementById('login-user').value.trim();
+  const pin = document.getElementById('login-pin').value.trim();
+  const msg = document.getElementById('login-msg');
+  if (!user || !pin) { msg.textContent = 'Enter username and PIN'; return; }
+  if (pin.length < 4) { msg.textContent = 'PIN must be 4-8 digits'; return; }
+  msg.textContent = 'Creating account...'; msg.style.color = '#ffb000';
+  try {
+    const res = await fetch(LOGIN_API + '/account/signup', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({username:user, pin:pin})
+    });
+    const data = await res.json();
+    if (res.ok && !data.error) {
+      cloudUser = user;
+      localStorage.setItem('blackhat_credentials', JSON.stringify({username:user, pin:pin}));
+      hideLoginShowBoot();
+    } else {
+      msg.textContent = data.error || 'Signup failed'; msg.style.color = '#ff3333';
+    }
+  } catch(e) { msg.textContent = 'Connection error'; msg.style.color = '#ff3333'; }
+});
+
+document.getElementById('btn-guest').addEventListener('click', () => {
+  hideLoginShowBoot();
+});
+
+// Auto-login on load
+(function() {
+  const creds = localStorage.getItem('blackhat_credentials');
+  if (creds) {
+    try {
+      const c = JSON.parse(creds);
+      if (c.username && c.pin) {
+        cloudUser = c.username;
+        // Auto-login silently then boot
+        fetch(LOGIN_API + '/account/login', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify(c)
+        }).then(r => r.json()).then(data => {
+          if (!data.error && data.saveData) {
+            try { const cloud = typeof data.saveData === 'string' ? JSON.parse(data.saveData) : data.saveData; if (cloud) Object.assign(STATE, cloud); } catch(e) {}
+          }
+        }).catch(() => {});
+        hideLoginShowBoot();
+        return;
+      }
+    } catch(e) {}
+  }
+  // No saved credentials — show login screen
+})();
+
+// Cloud save every 60 seconds
+setInterval(() => { if (cloudUser) cloudSave(); }, 60000);
+
+// Hook sudo for login/signup commands
+const _origSudo = typeof cmdSudo === 'function' ? cmdSudo : null;
+const _origCmdSudo = cmdSudo;
+function cmdSudoExtended(args) {
+  if (!args || args.length === 0) return _origCmdSudo(args);
+  if (args[0] === 'login' && args.length >= 3) { doLogin(args[1], args[2]); return; }
+  if (args[0] === 'signup' && args.length >= 3) { doSignup(args[1], args[2]); return; }
+  _origCmdSudo(args);
+}
+
+// Also handle 'login' and 'signup' as top-level commands
+const _origProcess2 = processCommand;
+processCommand = async function(raw) {
+  const parts = raw.trim().split(/\s+/);
+  const cmd = parts[0].toLowerCase();
+  if (cmd === 'login' && parts.length >= 3) { await doLogin(parts[1], parts[2]); return; }
+  if (cmd === 'signup' && parts.length >= 3) { await doSignup(parts[1], parts[2]); return; }
+  await _origProcess2(raw);
+};
+
+// ===== BOOT SEQUENCE =====
+async function boot() {
+  const bootText = $('boot-text');
+  const lines = [
+    '',
+    '  ██████╗ ██╗      █████╗  ██████╗██╗  ██╗██╗  ██╗ █████╗ ████████╗',
+    '  ██╔══██╗██║     ██╔══██╗██╔════╝██║ ██╔╝██║  ██║██╔══██╗╚══██╔══╝',
+    '  ██████╔╝██║     ███████║██║     █████╔╝ ███████║███████║   ██║   ',
+    '  ██╔══██╗██║     ██╔══██║██║     ██╔═██╗ ██╔══██║██╔══██║   ██║   ',
+    '  ██████╔╝███████╗██║  ██║╚██████╗██║  ██╗██║  ██║██║  ██║   ██║   ',
+    '  ╚═════╝ ╚══════╝╚═╝  ╚═╝ ╚═════╝╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ',
+    '',
+    '  BLACKHAT OS v3.1',
+    '',
+  ];
+
+  for (const line of lines) {
+    bootText.textContent += line + '\n';
+    await sleep(60);
+  }
+
+  const bootSteps = [
+    ['Loading kernel', 400],
+    ['Initializing memory', 300],
+    ['Starting network daemon', 350],
+    ['Loading exploit database', 500],
+    ['Initializing encryption', 300],
+    ['Connecting to darknet', 600],
+    ['Loading terminal', 200],
+  ];
+
+  for (const [step, delay] of bootSteps) {
+    bootText.textContent += `  ${step}...`;
+    await sleep(delay);
+    bootText.textContent += ' OK\n';
+    await sleep(100);
+  }
+
+  // Progress bar
+  bootText.textContent += '\n  [';
+  const barLen = 30;
+  for (let i = 0; i <= barLen; i++) {
+    const filled = '█'.repeat(i);
+    const empty = '░'.repeat(barLen - i);
+    const pct = Math.floor((i / barLen) * 100);
+    // Rebuild last line
+    const allLines = bootText.textContent.split('\n');
+    allLines[allLines.length - 1] = `  [${filled}${empty}] ${pct}%`;
+    bootText.textContent = allLines.join('\n');
+    await sleep(50);
+  }
+
+  bootText.textContent += '\n\n  System ready.\n';
+  await sleep(500);
+
+  // Transition
+  $('boot-screen').classList.add('hidden');
+  await sleep(500);
+  $('boot-screen').style.display = 'none';
+  $('game-container').classList.add('active');
+
+  // Welcome
+  const loaded = loadGame();
+  if (loaded) {
+    addLine('[green]Save data loaded.[/green]');
+    addLine('');
+    // Apply saved theme
+    if (STATE.theme && STATE.theme !== 'classic') {
+      applyTheme(STATE.theme);
+    }
+  }
+
+  await typeText('[green][bold]Welcome, hacker.[/bold][/green]', 30);
+  await sleep(200);
+  await typeText("Type [cyan]'help'[/cyan] to see available commands.", 20);
+  await typeText("Type [cyan]'missions'[/cyan] to see your objectives.", 20);
+  addLine('');
+
+  updateBar();
+  cmdInput.focus();
+
+  // Auto-start tutorial on first play
+  const tutorialDone = localStorage.getItem('blackhat_tutorial_done');
+  if (!tutorialDone && !loaded) {
+    await sleep(500);
+    startTutorial();
+  }
+
+  // Clock update
+  setInterval(() => {
+    const now = new Date();
+    $('bar-time').textContent = now.toLocaleTimeString('en-US',{hour12:false});
+  }, 1000);
+
+  // Rival update timer
+  setInterval(updateRivals, 30000);
+}
+
+// Start — login screen shows first, boot() called after login/guest
+</script>
+</body>
+</html>
